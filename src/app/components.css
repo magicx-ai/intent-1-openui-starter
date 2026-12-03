@@ -1,4 +1,4 @@
-/* Apple-style polish for the generated components, on top of the theme tokens (src/lib/theme.ts). */
+/* Polish for the generated components, on top of the theme tokens (src/lib/theme.ts). */
 
 :root,
 .demo-root {
@@ -208,7 +208,7 @@ body {
   height: 100%;
 }
 
-/* Inner edge highlight + soft vignette, Apple Maps card style */
+/* Inner edge highlight + soft vignette */
 .travel-map-vignette {
   position: absolute;
   inset: 0;

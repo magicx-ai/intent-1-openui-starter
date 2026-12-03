@@ -455,7 +455,7 @@ function stripListeners(job: Job): JobState {
 }
 
 // Forces a fresh model call for one step (the design panel's "Generate" button). Still obeys the
-// rate limit and daily budget; a refusal resolves with the template and its reason.
+// request limit; a refusal resolves with the template and its reason.
 export function regenerate(
   step: ChoiceStep,
   limits: GenerationLimits,

@@ -1,5 +1,5 @@
 import "@openuidev/react-ui/styles/index.css";
-import "./apple.css";
+import "./components.css";
 import "./chat.css";
 import "./stage.css";
 

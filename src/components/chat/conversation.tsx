@@ -199,22 +199,25 @@ export function Conversation(props: {
   const [tapped, setTapped] = React.useState<Set<string>>(() => new Set());
   const tapKey = (parameter: string, value: string) =>
     `${parameter}\u0000${value.trim().toLowerCase()}`;
-  // Intent-1's own joining word for a question (`lead_in`, "near" for a landmark) wins over the
-  // one the picker's model wrote; "" from Intent-1 means the answer needs none.
-  const [leadIns, setLeadIns] = React.useState<Record<string, string>>({});
-  const offered = sdk.suggestionPills as (Suggestion & { lead_in?: unknown })[];
-  const leadKey = offered
-    .map((s) => `${s.parameter}=${typeof s.lead_in === "string" ? s.lead_in : "\u0000"}`)
-    .join("|");
-  React.useEffect(() => {
-    const now = (live.current.suggestionPills as typeof offered).flatMap((s) =>
-      typeof s.lead_in === "string" ? [[s.parameter, s.lead_in.trim()]] : [],
-    );
-    if (now.length) setLeadIns((prev) => ({ ...prev, ...Object.fromEntries(now) }));
-  }, [leadKey]);
+  // Questions whose joining word Intent-1 supplies (`lead_in`: "near", "staying in a"). The SDK
+  // types that word itself before the tapped answer, so the page adds the picker model's own
+  // joining word only for a question that came without one.
+  const [leadIns, setLeadIns] = React.useState<Set<string>>(() => new Set());
+  const leadKey = (sdk.suggestionPills as Suggestion[])
+    .filter((s) => s.lead_in?.trim())
+    .flatMap((s) => [s.parameter, s.text])
+    .map((name) => name.trim().toLowerCase())
+    .join("\u0000");
+  // Remembered as they are offered: the question is gone by the time its answer is a chip.
+  const freshLeads = leadKey
+    ? leadKey.split("\u0000").filter((name) => !leadIns.has(name))
+    : [];
+  if (freshLeads.length) setLeadIns(new Set([...leadIns, ...freshLeads]));
   const joinFor = (e: Entry) =>
-    e.kind === "completed" && tapped.has(tapKey(e.parameter, e.value))
-      ? (leadIns[e.parameter] ?? headers[e.parameter]?.join) || undefined
+    e.kind === "completed" &&
+    !leadIns.has(e.parameter.trim().toLowerCase()) &&
+    tapped.has(tapKey(e.parameter, e.value))
+      ? headers[e.parameter]?.join || undefined
       : undefined;
   const joins = Object.fromEntries(
     entries.flatMap((e) => {
@@ -312,7 +315,33 @@ export function Conversation(props: {
   ) => {
     const option = optionFor(options, value);
     setTapped((prev) => new Set(prev).add(tapKey(parameter, option.text)));
-    sdk.dropdownProps.onSelect(option);
+    // A question that takes several answers, answered with several: the picker's own Done hands
+    // them over as one text ("pool, parking"), which is no option of the question, and the SDK
+    // drops an answer it cannot find. So each value is ticked in the SDK's own list, then the
+    // list is answered, as the SDK's Done button would.
+    const several = sdk.multiSelectView;
+    if (several && !matches(options, value)) {
+      const picked = value.split(", ").map((part) => matches(options, part.trim()));
+      // Only when every value names an option the SDK will tick; otherwise the plain path below.
+      if (picked.every((o) => o?.is_tappable)) {
+        const want = new Set(picked.map((o) => o?.text));
+        const ticked = new Set(several.picked);
+        const seen = new Set<string>();
+        for (const o of options ?? []) {
+          // Two options with one text would toggle each other back off.
+          if (seen.has(o.text)) continue;
+          seen.add(o.text);
+          if (want.has(o.text) !== ticked.has(o.text))
+            sdk.toggleMultiSelectOption(o);
+        }
+        sdk.commitMultiSelect();
+        return;
+      }
+    }
+    // `commit`: in a question that takes several answers the SDK only ticks a picked option and
+    // waits for its own Done button, which this page never draws. The picker here has already
+    // decided the answer, so it is given right away.
+    sdk.dropdownProps.onSelect(option, { commit: true });
   };
 
   // A tap lands at once, already a chip, and the picker starts its 1.5s fade; the next picker
@@ -791,11 +820,17 @@ function optionFor(
   options: SuggestionOption[] | undefined,
   value: string,
 ): SuggestionOption {
+  return matches(options, value) ?? { text: value, is_tappable: true, kind: null };
+}
+
+// The question's own option a value names, by its text or its value.
+function matches(
+  options: SuggestionOption[] | undefined,
+  value: string,
+): SuggestionOption | undefined {
   const lower = value.toLowerCase();
-  return (
-    options?.find(
-      (o) => o.text.toLowerCase() === lower || o.value?.toLowerCase() === lower,
-    ) ?? { text: value, is_tappable: true, kind: null }
+  return options?.find(
+    (o) => o.text.toLowerCase() === lower || o.value?.toLowerCase() === lower,
   );
 }
 

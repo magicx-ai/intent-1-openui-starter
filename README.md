@@ -9,12 +9,14 @@ decides what to ask, and a model designs each picker with [OpenUI](https://www.o
    or a time wheel.
 4. Your pick lands in the sentence as a chip. Repeat until done.
 5. Send, and the model answers with OpenUI components. From here the box is a plain follow-up
-   chat with the model; Intent-1 built the first request only.
+   chat with the model; Intent-1 built the first request only. A long chat sends only its most
+   recent turns.
 
 A globe turns behind the box and flies to any place the sentence names.
 
-Nothing about a particular product is in the code. Questions come from your Intent-1 product;
-pickers, icons and answers come from the model.
+No product is built into the code. Questions come from your Intent-1 product; pickers, icons and
+answers come from the model. The prompts do carry a few worked examples (a table booking, a hotel
+search) to show the model the format.
 
 ## Quick start
 

@@ -4,7 +4,7 @@ import {
   streamGeneratedUI,
   type ChatMessage,
 } from "@/lib/generate-ui";
-import { guard } from "@/lib/guard";
+import { guard, readJson } from "@/lib/guard";
 import { streamText } from "@/lib/stream-response";
 
 export const runtime = "nodejs";
@@ -14,12 +14,15 @@ export const runtime = "nodejs";
 export async function POST(req: Request) {
   const refused = guard(req);
   if (refused) return refused;
-  const body = (await req.json().catch(() => ({}))) as {
+  const body = (await readJson(req)) as {
     history?: unknown;
     message?: unknown;
   };
   if (typeof body.message !== "string" || !body.message.trim())
-    return new Response("message is required", { status: 400 });
+    return Response.json(
+      { error: { message: "message is required" } },
+      { status: 400 },
+    );
   const history = Array.isArray(body.history)
     ? (body.history as ChatMessage[]).filter(
         (m) =>

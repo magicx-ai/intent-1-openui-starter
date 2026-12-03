@@ -132,7 +132,7 @@ export function GeneratedPicker(props: {
     <div className="gpicker">
       {fellBack && (
         <p className="composer-note composer-note--warn" role="status">
-          Built-in list shown: the model gave no usable design ({fellBack}).
+          Built-in list shown, because the model gave no usable design: {fellBack}
         </p>
       )}
       <div className="gpicker-render" key={job.key} ref={rendered}>

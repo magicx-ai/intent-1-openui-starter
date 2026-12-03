@@ -7,7 +7,7 @@ import {
 
 export type Font = "system" | "rounded" | "serif";
 
-// Apple-style system font stacks; Inter stays as the fallback off Apple devices.
+// System font stacks; Inter stays as the fallback where the system has none of these.
 const SF =
   '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Inter", system-ui, sans-serif';
 export const FONT_STACKS: Record<Font, string> = {

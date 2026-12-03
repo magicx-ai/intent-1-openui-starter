@@ -13,8 +13,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@magicx-eng/ai-autocomplete-react": "^0.41.2",
-    "@magicx-eng/ai-autocomplete-vanilla": "^0.51.2",
+    "@magicx-eng/ai-autocomplete-react": "^0.67.7",
+    "@magicx-eng/ai-autocomplete-vanilla": "^0.83.0",
     "@openuidev/lang-core": "1.0.2",
     "@openuidev/react-lang": "1.0.2",
     "@openuidev/react-ui": "0.18.1",

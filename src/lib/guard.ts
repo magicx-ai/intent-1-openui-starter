@@ -29,6 +29,22 @@ export function guard(req: Request): Response | null {
   return null;
 }
 
+// The request's JSON body as an object. Anything else (unreadable JSON, a bare value, a body over
+// the size limit sent without its length) reads as {}, which each route then refuses as missing
+// its fields.
+export async function readJson(req: Request): Promise<Record<string, unknown>> {
+  try {
+    const text = await req.text();
+    if (text.length > MAX_BODY_BYTES) return {};
+    const body: unknown = JSON.parse(text);
+    return body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
 // The host inside an Origin header; "" for one that is no address ("null").
 function hostOf(origin: string) {
   try {

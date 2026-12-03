@@ -9,7 +9,7 @@ const LUCIDE = new Set<string>(lucideNames);
 
 export const isKnownIcon = (name?: string) => !!name && LUCIDE.has(name);
 
-// Icon colours, Airbnb-like: a few warm, muted inks, one per kind of thing, never a rainbow.
+// Icon colours: a few warm, muted inks, one per kind of thing, never a rainbow.
 // Names not listed get one of the same inks, picked by a hash of the name so it never changes.
 const ROSE = "#D9475F";
 const CLAY = "#D2693C";

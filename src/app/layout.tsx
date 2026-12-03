@@ -4,7 +4,7 @@ import Script from "next/script";
 
 import "./globals.css";
 
-// Fallback for non-Apple devices; the theme prefers the system font.
+// The fallback font; the theme prefers the system font.
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {

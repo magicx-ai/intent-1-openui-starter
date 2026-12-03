@@ -1,6 +1,6 @@
 import lucideNames from "@/generated/lucide-names.json";
 import { completeJSON } from "@/lib/generate-ui";
-import { guard } from "@/lib/guard";
+import { guard, readJson } from "@/lib/guard";
 
 export const runtime = "nodejs";
 
@@ -19,7 +19,7 @@ const SYSTEM = [
 export async function POST(req: Request) {
   const refused = guard(req);
   if (refused) return refused;
-  const { context, params } = (await req.json().catch(() => ({}))) as {
+  const { context, params } = (await readJson(req)) as {
     context?: unknown;
     params?: unknown;
   };
@@ -37,6 +37,8 @@ export async function POST(req: Request) {
       (p) =>
         `- ${p.parameter}${typeof p.text === "string" ? ` (current value: "${p.text}")` : ""}`,
     );
+  // Nothing to name: no model call.
+  if (lines.length === 0) return Response.json({ labels: {} });
   const user = [
     typeof context === "string" ? `The search box is for ${context}.` : null,
     "Parameters:",

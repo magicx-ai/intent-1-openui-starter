@@ -61,6 +61,11 @@ function caretStrictlyInside(sel: Selection, chip: HTMLElement): boolean {
   return before > 0 && before < (chip.textContent ?? "").length;
 }
 
+// A device used by touch, where focusing the box opens the on-screen keyboard.
+const TOUCH = () =>
+  typeof matchMedia === "function" &&
+  matchMedia("(hover: none) and (pointer: coarse)").matches;
+
 export function useEditable(opts: EditableOptions) {
   const {
     segments,
@@ -255,6 +260,13 @@ export function useEditable(opts: EditableOptions) {
     if (!current || current === previous) return;
     const el = ref.current;
     if (!el) return;
+    // On a touch device a tapped option must not bring the keyboard up. The box takes no focus:
+    // the SDK is told it is still in use, so the next question comes.
+    if (TOUCH() && document.activeElement !== el) {
+      setFocused(true);
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
     el.focus();
     // Never inside the new chip: a typed exact match becomes a chip with the SDK's caret one short
     // of its end, and the next keystroke would land in it.

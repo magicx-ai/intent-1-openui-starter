@@ -16,6 +16,9 @@ export type ChatTurn = {
   error?: string;
 };
 
+// How much earlier chat goes with a message, in characters (under the server's 32 KB limit).
+const HISTORY_CHARS = 20_000;
+
 // A chat answered by /api/answer (OpenUI's stock chat library, the larger model).
 export function useAnswerChat() {
   const [turns, setTurns] = React.useState<ChatTurn[]>([]);
@@ -32,9 +35,18 @@ export function useAnswerChat() {
 
   const send = React.useCallback(
     async (content: string, display = content) => {
-      const before = history.current
+      // The newest turns that fit: the server reads the last 12 and refuses a body over 32 KB, so
+      // older turns of a long chat are left out rather than the whole request failing.
+      const before: { role: ChatTurn["role"]; content: string }[] = [];
+      let size = content.length;
+      for (const t of history.current
         .filter((t) => !t.streaming && !t.error && t.content)
-        .map((t) => ({ role: t.role, content: t.content }));
+        .slice(-12)
+        .reverse()) {
+        size += t.content.length;
+        if (size > HISTORY_CHARS) break;
+        before.unshift({ role: t.role, content: t.content });
+      }
       const user: ChatTurn = {
         id: nextId.current++,
         role: "user",

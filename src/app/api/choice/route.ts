@@ -2,7 +2,7 @@ import { buildChoicePrompt, fromSuggestion } from "@/lib/choice-prompt";
 import { PICKER_MODEL, streamGeneratedUI } from "@/lib/generate-ui";
 import { streamText } from "@/lib/stream-response";
 import { CHOICE_SYSTEM_PROMPT } from "@/lib/system-prompt";
-import { guard } from "@/lib/guard";
+import { guard, readJson } from "@/lib/guard";
 
 export const runtime = "nodejs";
 
@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export async function POST(req: Request) {
   const refused = guard(req);
   if (refused) return refused;
-  const { input } = (await req.json().catch(() => ({}))) as { input?: unknown };
+  const { input } = (await readJson(req)) as { input?: unknown };
   const model = PICKER_MODEL;
 
   let userPrompt: string;

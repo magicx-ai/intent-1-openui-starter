@@ -6,7 +6,7 @@ import React from "react";
 import { useEditable, type EditableOptions } from "./editable";
 import { Swap } from "./motion";
 
-// The ChatGPT-style composer. A contentEditable field run by the AI Autocomplete SDK shows what it
+// The composer. A contentEditable field run by the AI Autocomplete SDK shows what it
 // understood as inline chips (with their parameter's icon); the parameter being chosen opens its
 // picker above the box, plain, with no card of its own, and the box keeps its size.
 export function Composer(props: {
