@@ -31,36 +31,50 @@ const ok = (s: { lat: number; lng: number } | null | undefined) =>
   Math.abs(s.lat) <= 90 &&
   Math.abs(s.lng) <= 180;
 
+const name = (s: { label: string }) => s.label.trim().toLowerCase();
+const near = (a: { lat: number; lng: number }, b: typeof a) =>
+  Math.hypot(a.lat - b.lat, a.lng - b.lng) < 0.08;
+
 function SceneView({ props }: { props: z.infer<typeof SceneProps> }) {
   const key = JSON.stringify(props);
   React.useEffect(() => {
     const stage = useStage.getState();
     // No place named: the globe goes back to turning.
     if (!props.focus?.label || !ok(props.focus)) {
-      stage.setScene(undefined);
-      stage.setHome(undefined);
+      useStage.setState({ scene: undefined, home: undefined });
       return;
     }
+    const focus = props.focus;
+    const home = props.home?.label && ok(props.home) ? props.home : undefined;
     // The model is asked again each time the sentence changes, and words the same place a little
-    // differently each time (other spots, or one of its own spots as the place). A scene for the
-    // place already on the map is left alone, so the map only moves when the place does.
+    // differently each time (other spots, or one of its own spots as the place). So the map moves
+    // only when something real changes: another place, or a starting point that was not there
+    // (or is another one), which draws the way between the two.
     const now = stage.scene;
-    const name = (s: { label: string }) => s.label.trim().toLowerCase();
-    if (
-      now &&
-      (name(now.focus) === name(props.focus) ||
-        now.sights.some((s) => name(s) === name(props.focus!)) ||
-        Math.hypot(
-          now.focus.lat - props.focus.lat,
-          now.focus.lng - props.focus.lng,
-        ) < 0.08)
-    )
-      return;
-    stage.setHome(props.home?.label && ok(props.home) ? props.home : undefined);
-    stage.setScene({
-      focus: props.focus,
-      travel: props.travel?.trim() || undefined,
-      sights: (props.sights ?? []).filter((s) => s?.label && ok(s)).slice(0, 5),
+    const samePlace =
+      !!now &&
+      (name(now.focus) === name(focus) ||
+        now.sights.some((s) => name(s) === name(focus)) ||
+        near(now.focus, focus));
+    const sameStart =
+      !home ||
+      (!!stage.home &&
+        (name(stage.home) === name(home) || near(stage.home, home)));
+    if (samePlace && sameStart) return;
+    const travel = props.travel?.trim() || undefined;
+    // One update, so the map redraws once.
+    useStage.setState({
+      home: home ?? (samePlace ? stage.home : undefined),
+      scene:
+        samePlace && now
+          ? { ...now, travel: travel ?? now.travel }
+          : {
+              focus,
+              travel,
+              sights: (props.sights ?? [])
+                .filter((s) => s?.label && ok(s))
+                .slice(0, 5),
+            },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- key is the props
   }, [key]);
@@ -70,7 +84,7 @@ function SceneView({ props }: { props: z.infer<typeof SceneProps> }) {
 export const MapScene = defineComponent({
   name: "MapScene",
   description:
-    'The map behind the search box. focus: {label, lat, lng}, the one real place the request is about, under the name the user used, at its real coordinates; null when the request names no place. travel: how the user gets there from where they are, in a few words with a rough time ("20 min walk", "4 h drive", "11 h flight"); null when unknown. sights: three to five well-known spots at that place that fit the request, each {label, lat, lng} at its real coordinates. home: {label, lat, lng}, where the user is, only when the user message says where.',
+    'The map behind the search box. focus: {label, lat, lng}, the one real place the request is about, under the name the user used, at its real coordinates; null when the request names no place. travel: how the user gets there from home, in a few words with a rough time ("20 min walk", "4 h drive", "11 h flight"); null when unknown. sights: three to five well-known spots at that place that fit the request, each {label, lat, lng} at its real coordinates. home: {label, lat, lng}, where the way there starts: the starting point the request names ("from Chicago", "leaving from JFK"), else where the user is when the user message says; left out when neither is known.',
   props: SceneProps,
   component: SceneView,
 });

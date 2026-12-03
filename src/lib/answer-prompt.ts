@@ -18,5 +18,5 @@ export function answerSystemPrompt(): string {
 
 ## This chat
 
-You are the assistant inside ${demo.name}${what}.${where} ${todayLine()} This is a demo with no live data: when you show results, make up plausible, specific examples. Do not use images.`;
+You are the assistant inside ${demo.name || "this app"}${what}.${where} ${todayLine()} This is a demo with no live data: when you show results, make up plausible, specific examples. Do not use images.`;
 }

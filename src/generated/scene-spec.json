@@ -3,7 +3,7 @@
   "components": {
     "MapScene": {
       "signature": "MapScene(focus?: {label: string, lat: number, lng: number}, travel?: string, sights?: {label: string, lat: number, lng: number}[], home?: {label: string, lat: number, lng: number})",
-      "description": "The map behind the search box. focus: {label, lat, lng}, the one real place the request is about, under the name the user used, at its real coordinates; null when the request names no place. travel: how the user gets there from where they are, in a few words with a rough time (\"20 min walk\", \"4 h drive\", \"11 h flight\"); null when unknown. sights: three to five well-known spots at that place that fit the request, each {label, lat, lng} at its real coordinates. home: {label, lat, lng}, where the user is, only when the user message says where."
+      "description": "The map behind the search box. focus: {label, lat, lng}, the one real place the request is about, under the name the user used, at its real coordinates; null when the request names no place. travel: how the user gets there from home, in a few words with a rough time (\"20 min walk\", \"4 h drive\", \"11 h flight\"); null when unknown. sights: three to five well-known spots at that place that fit the request, each {label, lat, lng} at its real coordinates. home: {label, lat, lng}, where the way there starts: the starting point the request names (\"from Chicago\", \"leaving from JFK\"), else where the user is when the user message says; left out when neither is known."
     }
   },
   "schema": {
@@ -114,7 +114,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "The map behind the search box. focus: {label, lat, lng}, the one real place the request is about, under the name the user used, at its real coordinates; null when the request names no place. travel: how the user gets there from where they are, in a few words with a rough time (\"20 min walk\", \"4 h drive\", \"11 h flight\"); null when unknown. sights: three to five well-known spots at that place that fit the request, each {label, lat, lng} at its real coordinates. home: {label, lat, lng}, where the user is, only when the user message says where."
+        "description": "The map behind the search box. focus: {label, lat, lng}, the one real place the request is about, under the name the user used, at its real coordinates; null when the request names no place. travel: how the user gets there from home, in a few words with a rough time (\"20 min walk\", \"4 h drive\", \"11 h flight\"); null when unknown. sights: three to five well-known spots at that place that fit the request, each {label, lat, lng} at its real coordinates. home: {label, lat, lng}, where the way there starts: the starting point the request names (\"from Chicago\", \"leaving from JFK\"), else where the user is when the user message says; left out when neither is known."
       }
     }
   },

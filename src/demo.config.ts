@@ -1,8 +1,9 @@
 // The only file to edit for your own product. Everything else on screen comes from AI Autocomplete
 // (what to ask, the options) and from the model (each picker's design, names, icons, the answer).
 export const demo = {
-  // Shown in the sidebar and told to the model that answers a sent request.
-  name: "My product",
+  // Your product's name: shown in the top corner and told to the model that answers a sent
+  // request. Empty = no title.
+  name: "",
   // One line saying what the search box is for, e.g. "booking restaurant tables". It shapes the
   // pickers' wording and icons. Empty works: the model then goes by the options alone.
   description: "",

@@ -83,6 +83,35 @@ function arc(a: Spot, b: Spot): [number, number][] {
   });
 }
 
+// The camera that shows all of `points` inside the part of the screen the padding leaves free.
+type Pad = { top: number; bottom: number; left: number; right: number };
+function fit(
+  points: { lat: number; lng: number }[],
+  pad: Pad,
+  w: number,
+  h: number,
+  maxZoom: number,
+) {
+  const y = (lat: number) =>
+    Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  const lngs = points.map((p) => p.lng);
+  const ys = points.map((p) => y(Math.max(-80, Math.min(80, p.lat))));
+  const [west, east] = [Math.min(...lngs), Math.max(...lngs)];
+  const [south, north] = [Math.min(...ys), Math.max(...ys)];
+  const across = Math.max(80, w - pad.left - pad.right);
+  const down = Math.max(80, h - pad.top - pad.bottom);
+  const zoom = Math.min(
+    maxZoom,
+    east > west ? Math.log2((across * 360) / (512 * (east - west))) : maxZoom,
+    north > south
+      ? Math.log2((down * 2 * Math.PI) / (512 * (north - south)))
+      : maxZoom,
+  );
+  const midY = (south + north) / 2;
+  const lat = (Math.atan(Math.exp(midY)) * 360) / Math.PI - 90;
+  return { center: [(west + east) / 2, lat] as [number, number], zoom };
+}
+
 function pinElement(text: string, kind: "dot" | "price" | "spot") {
   const el = document.createElement("button");
   el.type = "button";
@@ -240,12 +269,18 @@ export default function StageMap() {
     setSettled(false);
     setGlobe(undefined);
     clearTimeout(areaTimer.current);
+    // One glide to the points. The padding is part of the move, so the map never jumps from
+    // where the globe sat; a long way in takes longer than a short one.
     const frame = (points: { lat: number; lng: number }[], maxZoom: number) => {
       if (points.length === 0) return;
-      const bounds = new maplibregl.LngLatBounds();
-      points.forEach((p) => bounds.extend([p.lng, p.lat]));
-      m.setPadding(none);
-      m.fitBounds(bounds, { padding, maxZoom, duration: 1400 });
+      const to = fit(points, padding, w, h, maxZoom);
+      const change = Math.abs(to.zoom - m.getZoom());
+      m.flyTo({
+        ...to,
+        padding,
+        duration: Math.min(3200, Math.max(1400, 900 + 300 * change)),
+        essential: true,
+      });
     };
     // The whole globe, sitting above the box, turning.
     // Sized and placed as the reel has it on its 1280x720 stage: a radius of 185 (a little over
@@ -343,30 +378,30 @@ export default function StageMap() {
         const mid = line[20];
         add("away", { lng: mid[0], lat: mid[1] }, away);
         frame([home, there], 7.5);
-      } else {
-        frame([anchor], 6.5);
       }
-      // Then the scene's second beat: in close on the destination, with its sights. Only for a
-      // trip near home: a long one (a flight, or more than 500 miles) stays zoomed out on the
-      // whole way there, both ends in view.
+      // In close on the place, with its spots. With a way there drawn, that is a second beat
+      // after the route has been seen, and only for a place near home: a long way (a flight, or
+      // more than 500 miles) stays zoomed out with both ends in view. With no home, the map goes
+      // straight in, in one move.
       const far =
         !!home &&
         (miles(home, anchor) > 500 || /fl(y|ight)/i.test(scene?.travel ?? ""));
       const sights = far ? [] : (scene?.sights ?? []);
-      if (sights.length > 0) {
-        const focus = anchor;
-        areaTimer.current = setTimeout(
-          () => {
-            for (const sight of sights) {
-              if (markers.current.has(`sight:${sight.label}`)) continue;
-              const el = pinElement(sight.label, "dot");
-              el.classList.add("spin--sight");
-              add(`sight:${sight.label}`, sight, el);
-            }
-            frame([focus, ...sights], 11);
-          },
-          home ? 2800 : 1500,
-        );
+      const focus = anchor;
+      const closeIn = () => {
+        for (const sight of sights) {
+          if (markers.current.has(`sight:${sight.label}`)) continue;
+          const el = pinElement(sight.label, "dot");
+          el.classList.add("spin--sight");
+          add(`sight:${sight.label}`, sight, el);
+        }
+        frame([focus, ...sights], 11);
+      };
+      if (!home) {
+        if (sights.length > 0) closeIn();
+        else frame([anchor], 6.5);
+      } else if (sights.length > 0) {
+        areaTimer.current = setTimeout(closeIn, 2800);
       }
       return;
     }

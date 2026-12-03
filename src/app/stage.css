@@ -370,8 +370,10 @@
 
 /* ---------- the picker above the box ---------- */
 
+/* Room above the picker's card for its top edge: the panel that holds it scrolls, and would cut
+   the edge off flush. */
 .app--stage .apanel {
-  padding: 0 4px 10px;
+  padding: 6px 4px 10px;
 }
 
 /* The parameter's name, right above the box, with the reel's dot. */
@@ -577,3 +579,10 @@
   padding-inline: 22px;
 }
 
+
+/* The globe's glow and sheen fade in once it has come to rest. */
+@keyframes stage-glow-in {
+  from {
+    opacity: 0;
+  }
+}

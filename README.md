@@ -115,7 +115,7 @@ Everything about your product lives in `src/demo.config.ts`. All of it is option
 
 | Setting | What it does |
 | --- | --- |
-| `name` | Shown at the top of the page. |
+| `name` | Your product's name, shown in the top corner. Empty by default, which shows no title. |
 | `description` | One line on what the box is for. Makes pickers fit your product. |
 | `userLocation` | Your user's city. Sent to Intent-1, and the globe's starting point. |
 | `globe` | `false` turns the globe off. |
