@@ -3,6 +3,10 @@
 A chat box you can clone and run locally. [Intent-1](https://ai-autocomplete.com) (AI Autocomplete)
 decides what to ask, and a model designs each picker with [OpenUI](https://www.openui.com).
 
+![A run of the starter: the globe flies to Lisbon, two picks land in the sentence as chips, and the sent request is answered](docs/demo.gif)
+
+A real run, in real time, on a hotel-search product.
+
 1. You type a sentence.
 2. Intent-1 offers the next question and its options.
 3. A model draws that question as a picker: a list, chips, stars, a slider, a stepper, a calendar
@@ -208,6 +212,10 @@ https://ai-autocomplete.com/docs/react/authentication
   `src/app/stage.css` (the globe's look).
 - **Put a picker's options on the globe.** Call `useStage.getState().show(owner, places, pick)`
   from your picker (`src/lib/stage.ts`).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
 
 ## Commands
 

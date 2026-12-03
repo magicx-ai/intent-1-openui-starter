@@ -2,6 +2,7 @@
   "name": "intent-1-openui-starter",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "generate": "openui generate src/lib/picker-library.ts --spec --out src/generated/picker-spec.json && openui generate src/lib/scene-library.ts --export library --spec --out src/generated/scene-spec.json && openui generate src/lib/chat-library.ts --export library --prompt-options promptOptions --no-interactive --out src/generated/chat-prompt.txt && node scripts/lucide-names.mjs",
     "predev": "npm run generate",
