@@ -18,15 +18,18 @@ import {
 export const PICK_FORM = "pick";
 
 export function definePick(
-  fields: readonly { ref: unknown }[],
+  fields: readonly { name: string; ref: unknown }[],
   icon: { ref: unknown },
 ) {
   // Built-in components type their refs with zod's core types; the union only needs them as schemas.
   const [first, second, ...rest] = fields.map((f) => f.ref as z.ZodType);
+  // Named from the inputs it is given, so a picker added to the library is known here too.
+  const names = fields.map((f) => f.name);
+  const list = `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
   return defineComponent({
     name: "Pick",
     description:
-      'Root. field is one OptionList, Chips, Stars, Slider, Stepper, DateGrid, DatePicker or TimeWheel. title is the parameter\'s 1–3 word name ("Party size"). join is the word that joins the answer into the user\'s sentence ("for" before "2 people", "on" before a day, "at" before a time or place name, "in" before a neighborhood, "with" before features), or "" when the answer reads on its own. icon is a fitting lucide Icon for the parameter.',
+      `Root. field is one ${list}. title is the parameter's 1–3 word name ("Party size"). join is the word that joins the answer into the user's sentence ("for" before "2 people", "on" before a day, "at" before a time or place name, "in" before a neighborhood, "with" before features), or "" when the answer reads on its own. icon is a fitting lucide Icon for the parameter.`,
     props: z.object({
       field: z.union([first, second, ...rest]),
       title: z.string().optional(),

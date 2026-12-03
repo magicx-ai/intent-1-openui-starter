@@ -2,7 +2,7 @@
 // on your own machine; before putting this on the internet, add sign-in and a real rate limiter
 // (see README, "Security").
 const MAX_BODY_BYTES = 32_000;
-const PER_MINUTE = Number(process.env.RATE_LIMIT_PER_MINUTE) || 60;
+const PER_MINUTE = Number(process.env.RATE_LIMIT_PER_MINUTE) || 120;
 
 // Requests in the last minute, by caller. In memory: resets on restart, not shared across servers.
 const recent = new Map<string, number[]>();

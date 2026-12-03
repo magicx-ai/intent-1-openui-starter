@@ -1,4 +1,5 @@
 import lucideNames from "../generated/lucide-names.json";
+import { PICKER_LIST } from "./picker-names";
 
 // AIA icon names that OpenUI's Icon (lucide) can also draw; any other AIA icon is dropped.
 const LUCIDE = new Set<string>(lucideNames);
@@ -24,13 +25,13 @@ export type ChoiceStep = {
   valueType?: "date" | "date_range";
 };
 
-// The generated field must use this name so the page can read the pick from form state.
+// The name every generated input is given, so a design can be checked for having just one.
 export const CHOICE_FIELD = "selection";
 
 // The model follows constraints in the user turn more reliably than system-prompt rules,
 // so the must-haves are restated here.
 const CHOICE_CONSTRAINTS = [
-  "Rules: answer with root = Pick(field, title, join, icon) where field is one OptionList, Chips, Stars, Slider, Stepper, DateGrid, DatePicker or TimeWheel for this parameter only; nothing pre-selected;",
+  `Rules: answer with root = Pick(field, title, join, icon) where field is one ${PICKER_LIST} for this parameter only; nothing pre-selected;`,
   "an OptionList or Chips offers only these options with values exactly as given.",
   "Choose the picker by what the options are: days for one day (tonight, friday, Nov 18) → DateGrid; spans of days → DatePicker range; times of day → TimeWheel; ratings or star levels → Stars; a limit on one number or a budget (under $20, $250 per night, within 5 miles, under 30 min) → Slider; a count of people or things, the options bare numbers (1, 2, 3…) → Stepper; five or more one- or two-word options with no details → Chips; anything else → OptionList.",
 ].join(" ");

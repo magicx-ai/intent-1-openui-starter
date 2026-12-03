@@ -8,8 +8,8 @@ import { declaredInputs } from "./selection";
 import { templateProgram } from "./template";
 
 // Turns a ChoiceStep into an OpenUI Lang picker while spending as few model calls as possible:
-//   1. cache   — the same parameter/options/model was generated before (kept in localStorage)
-//   2. model   — two calls at a time (the picker on screen first), under a per-minute limit and a daily budget
+//   1. cache   — the same parameter/options was generated before in this session (in memory)
+//   2. model   — two calls at a time (the picker on screen first)
 //   3. template — built locally (template.ts) when generation is off, throttled or failed
 // Jobs nobody is watching by the time they reach the front of the queue are dropped unsent.
 
@@ -33,14 +33,11 @@ export type CacheEntry = {
 export type GenerationLimits = {
   model: string;
   generate: boolean;
-  perMinute: number;
-  dailyBudget: number;
   // Why generate is false, for the card badge; defaults to "Generation off".
   offReason?: string;
 };
 
 const CACHE_KEY = "aia-genui:cache:v1";
-const USAGE_KEY = "aia-genui:usage:v1";
 const CACHE_LIMIT = 150;
 
 // ---------- change notifications (cache + usage), for the design panel ----------
@@ -164,48 +161,13 @@ export function clearCache() {
   jobs.clear();
 }
 
-// ---------- usage limits ----------
+// ---------- when the model is not asked ----------
 
-const minuteWindow: number[] = [];
-const today = () => new Date().toISOString().slice(0, 10);
-
-export function getUsage(): { day: string; count: number } {
-  try {
-    const u = JSON.parse(localStorage.getItem(USAGE_KEY) ?? "null");
-    if (u?.day === today()) return u;
-  } catch {}
-  return { day: today(), count: 0 };
-}
-
-export function countCall() {
-  const u = getUsage();
-  try {
-    localStorage.setItem(
-      USAGE_KEY,
-      JSON.stringify({ day: u.day, count: u.count + 1 }),
-    );
-  } catch {}
-  minuteWindow.push(Date.now());
-  emit();
-}
-
-export function resetUsage() {
-  try {
-    localStorage.removeItem(USAGE_KEY);
-  } catch {}
-  minuteWindow.length = 0;
-  emit();
-}
-
+// Why a design is not asked of the model, if it is not: only ever because there is no model key.
+// The page keeps no budget of its own; the server's request limit (lib/guard.ts) is the only cap,
+// and a picker that falls back to the built-in list says why under it.
 export function denial(limits: GenerationLimits): string | undefined {
-  if (!limits.generate) return limits.offReason ?? "Generation off";
-  const cutoff = Date.now() - 60_000;
-  while (minuteWindow.length && minuteWindow[0] < cutoff) minuteWindow.shift();
-  if (minuteWindow.length >= limits.perMinute)
-    return `Rate limit (${limits.perMinute}/min)`;
-  if (getUsage().count >= limits.dailyBudget)
-    return `Daily budget used (${limits.dailyBudget})`;
-  return undefined;
+  return limits.generate ? undefined : (limits.offReason ?? "Generation off");
 }
 
 // ---------- jobs ----------
@@ -315,7 +277,6 @@ async function runJob(key: string, limits: GenerationLimits) {
     return;
   }
 
-  countCall();
   update(jobs.get(key)!, { status: "streaming" });
   const start = performance.now();
   const controller = new AbortController();
@@ -396,14 +357,9 @@ function pickerSpec(
       suggestion: toSuggestion(step),
     },
     root: /root\s*=\s*Pick\(/,
-    // One parameter, one input: several only when they compose one amount (counters, a slider).
-    valid: (program) => {
-      const inputs = declaredInputs(program);
-      return (
-        inputs.length <= 1 ||
-        inputs.every((i) => i.type === "Stepper" || i.type === "Slider")
-      );
-    },
+    // One parameter, one picker: a design with none, or with several, is thrown away and the
+    // built-in list drawn in its place.
+    valid: (program) => declaredInputs(program).length === 1,
     priority,
     template: () => templateProgram(step),
     // A date or a date range is always the calendar: drawn at once, with no model call.

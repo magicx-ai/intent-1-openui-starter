@@ -38,8 +38,6 @@ function Shell({ modelKey }: { modelKey: boolean }) {
       model: "server",
       generate: modelKey,
       offReason: "No model key",
-      perMinute: 20,
-      dailyBudget: 400,
     }),
     [modelKey],
   );

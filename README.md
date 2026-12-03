@@ -128,7 +128,7 @@ Everything about your product lives in `src/demo.config.ts`. All of it is option
 | "Not connected" under the box | `NEXT_PUBLIC_AIA_KEY` is empty. Set it and restart `npm run dev`. |
 | "Couldn't reach AI Autocomplete" with a 401 | Wrong key, or a secret key (`sk_v1_`). Use a public key (`pk_v1_`). |
 | The key is refused and it is limited to certain sites | Add `http://localhost:3000` to the sites the key allows, at https://ai-autocomplete.com/account/keys. |
-| Pickers are always a plain list | `GOOGLE_API_KEY` is empty or refused. The terminal shows the model's error. |
+| Pickers are always a plain list | `GOOGLE_API_KEY` is empty (a note under the box says so) or the model call failed (a line above the list gives the reason). |
 | No questions appear | Your product has nothing to ask for that sentence. Edit it at https://ai-autocomplete.com/edit. |
 | The globe never moves | No model key, or the sentence names no place. |
 
@@ -142,11 +142,17 @@ globe scene            ──►     /api/scene           ──►    your mode
 sent request           ──►     /api/answer          ──►    your model
 ```
 
+Two smaller model calls sit beside those: `/api/labels` names and picks an icon for a detail
+Intent-1 recognised in typed words, and `/api/confirm` writes the one-line confirmation on send.
+
 Where to look:
 
 | File | What it does |
 | --- | --- |
 | `src/components/chat/conversation.tsx` | The page's logic: runs the Intent-1 SDK and shows the picker for the current question. |
+| `src/lib/choice-prompt.ts` | Turns an Intent-1 suggestion into the request the model gets. |
+| `src/lib/genui/engine.ts` | Asks for each design once, checks it, remembers it for the session, and falls back to a built-in list. |
+| `src/components/chat/generated-picker.tsx` | Draws a design with OpenUI's `Renderer` and hands the tapped answer back. |
 | `src/lib/picker-library.ts` | The pickers the model may choose from. |
 | `src/components/picker/` | The pickers themselves. |
 | `src/lib/system-prompt.ts` | Rules that tell the model which picker fits which options. |
@@ -164,7 +170,7 @@ What it does:
 - The model key stays on the server. The browser never receives it.
 - The Intent-1 key is a public key, made to be used from the browser. Never use a secret key
   (`sk_v1_`) in its place.
-- Server routes refuse requests from other websites, bodies over 32 KB, and more than 60 requests
+- Server routes refuse requests from other websites, bodies over 32 KB, and more than 120 requests
   a minute per caller (`RATE_LIMIT_PER_MINUTE`).
 - The model can only use the components in this app's libraries. It cannot write HTML or scripts.
 - Links in an answer open only if they are `http` or `https`.
@@ -185,9 +191,13 @@ https://ai-autocomplete.com/docs/react/authentication
 ## Make it yours
 
 - **Change what is asked.** Edit your Intent-1 product at https://ai-autocomplete.com/edit.
-- **Add a picker.** Add a component in `src/components/picker/`, list it in
-  `src/lib/picker-library.ts`, run `npm run generate`, and add a rule for it in
-  `src/lib/system-prompt.ts`.
+- **Add a picker.** Four steps:
+  1. Add a component in `src/components/picker/`, like the ones there.
+  2. List it in `INPUTS` in `src/lib/picker-library.ts`.
+  3. Run `npm run generate` (it also runs before every `dev` and `build`). The picker's name now
+     reaches the prompts and the design check by itself.
+  4. In `src/lib/system-prompt.ts`, add a rule saying which options it fits and one example, and
+     raise `PROMPT_VERSION`.
 - **Change the model.** Set `PICKER_MODEL` and `ANSWER_MODEL` in `.env`.
 - **Change the look.** `LOOK` in `src/components/chat/chat-app.tsx`, plus `src/app/chat.css` and
   `src/app/stage.css` (the globe's look).

@@ -119,8 +119,19 @@ export function GeneratedPicker(props: {
       </div>
     );
   }
+  // A built-in list standing in for a design the model failed to give, with the reason (a
+  // missing key has its own note under the box).
+  const fellBack =
+    job.source === "template" && props.limits.generate && !step.valueType
+      ? (job.reason ?? "no design came back")
+      : undefined;
   return (
     <div className="gpicker">
+      {fellBack && (
+        <p className="composer-note composer-note--warn" role="status">
+          Built-in list shown: the model gave no usable design ({fellBack}).
+        </p>
+      )}
       <div className="gpicker-render" key={job.key} ref={rendered}>
         <AllowedImagesContext.Provider value={images}>
           <PickAnswerContext.Provider value={answer}>
