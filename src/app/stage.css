@@ -171,6 +171,17 @@
   z-index: 1;
 }
 
+/* These two layers cover the whole screen, map included: taps pass through them to the pins,
+   and land only on what they hold (the box, the picker, the notes). */
+.app--stage .is-stage .chat-dock,
+.app--stage .is-stage .chat-scroll {
+  pointer-events: none;
+}
+
+.app--stage .is-stage .chat-dock > * {
+  pointer-events: auto;
+}
+
 .app--stage .is-stage .chat-dock > *,
 .app--stage .is-stage .composer {
   max-width: 940px;
@@ -585,4 +596,9 @@
   from {
     opacity: 0;
   }
+}
+
+/* A row whose pin is under the pointer on the globe lights with it. */
+.app--stage .olist-row.is-hot .olist-main {
+  background: var(--stage-fill-2);
 }

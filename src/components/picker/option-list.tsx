@@ -12,6 +12,7 @@ import {
   PickIconContext,
   PickAnswerContext,
 } from "@/components/picker/glyph-slot";
+import { useStage } from "@/lib/stage";
 
 // The one picker every step uses: a vertical stack of rows, each one line. A tap on a row is the
 // answer. With `multiple`, each row also has a small checkbox on its left: ticking boxes collects
@@ -25,6 +26,9 @@ const Item = z.object({
   detail: z.string().optional(),
   icon: z.string().optional(),
   image: z.string().optional(),
+  // Where the option is, when it is a real place: the globe shows it as a pin.
+  lat: z.number().optional(),
+  lng: z.number().optional(),
 });
 
 const ListProps = z.object({
@@ -77,6 +81,35 @@ function ListView({ props }: { props: z.infer<typeof ListProps> }) {
     .map((i) => i.value)
     .join(", ");
 
+  // Options that are real places also stand on the globe behind the box (lib/stage.ts) while the
+  // list is up: a pin each, lit together with its row, and a tap on a pin answers like its row.
+  const pins = items.flatMap((i) =>
+    typeof i.lat === "number" &&
+    typeof i.lng === "number" &&
+    Math.abs(i.lat) <= 90 &&
+    Math.abs(i.lng) <= 180
+      ? [{ value: i.value, label: i.label, lat: i.lat, lng: i.lng }]
+      : [],
+  );
+  const pinsKey = JSON.stringify(pins);
+  const owner = React.useId();
+  const answerRef = React.useRef(answer);
+  React.useEffect(() => {
+    answerRef.current = answer;
+  });
+  React.useEffect(() => {
+    // Not while the list is still being written, and not for a lone pin among plain options.
+    if (streaming || pins.length < 2) return;
+    const stage = useStage.getState();
+    stage.show(owner, pins, (value) => answerRef.current(value, value));
+    return () => useStage.getState().clear(owner);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pinsKey is the pins
+  }, [pinsKey, streaming, owner]);
+  const hot = useStage((s) => (s.owner === owner ? s.hot : undefined));
+  const light = (label?: string) => {
+    if (pins.length >= 2) useStage.getState().setHot(label);
+  };
+
   // Whether rows are hidden below the fold, and the chosen row in view when the list opens.
   const rows = React.useRef<HTMLDivElement>(null);
   const [more, setMore] = React.useState(false);
@@ -118,7 +151,12 @@ function ListView({ props }: { props: z.infer<typeof ListProps> }) {
           const image =
             item.image && allowed.has(item.image) ? item.image : undefined;
           return (
-            <div key={item.value} className={`olist-row${on ? " is-on" : ""}`}>
+            <div
+              key={item.value}
+              className={`olist-row${on ? " is-on" : ""}${hot === item.label ? " is-hot" : ""}`}
+              onMouseEnter={() => light(item.label)}
+              onMouseLeave={() => light(undefined)}
+            >
               {props.multiple && (
                 <button
                   type="button"
@@ -199,7 +237,7 @@ function ListView({ props }: { props: z.infer<typeof ListProps> }) {
 export const OptionList = defineComponent({
   name: "OptionList",
   description:
-    "The picker: a vertical list, one row per option, each on one line. A tap answers. items: {value, label, detail?, icon? (lucide), image? (only an image the options came with)}. multiple: rows get small checkboxes and a submit button. other: placeholder for a last row where the user types their own answer.",
+    "The picker: a vertical list, one row per option, each on one line. A tap answers. items: {value, label, detail?, icon? (lucide), image? (only an image the options came with), lat? and lng? (only when the option is a real place: its real coordinates, so the app can pin it on its map)}. multiple: rows get small checkboxes and a submit button. other: placeholder for a last row where the user types their own answer.",
   props: ListProps,
   component: ListView,
 });

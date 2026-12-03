@@ -10,8 +10,8 @@ import { errorText } from "./stream-response";
 
 export type Spot = { label: string; lat: number; lng: number };
 
-// A place a picker offers, as a pin that can be tapped. No picker in this starter puts places
-// here yet; the map already draws and reports them (see README, "Put a picker's options on the globe").
+// A place a picker offers, as a pin that can be tapped. The list picker puts its options here
+// when the model gave them coordinates (components/picker/option-list.tsx).
 export type StagePlace = Spot & { value: string; price?: number };
 
 // The scene the model wrote for the place a request names (components/globe/map-scene.tsx).

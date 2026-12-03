@@ -3,9 +3,10 @@
 A chat box you can clone and run locally. [Intent-1](https://ai-autocomplete.com) (AI Autocomplete)
 decides what to ask, and a model designs each picker with [OpenUI](https://www.openui.com).
 
-![A run of the starter: the globe flies to Lisbon, two picks land in the sentence as chips, and the sent request is answered](docs/demo.gif)
+![Two runs of the starter on a travel product: a hiking trip, then a bachelor party. Each question's places show as pins on the globe, and the map draws the way there once a place is picked](docs/demo.gif)
 
-A real run, in real time, on a hotel-search product.
+Two real runs on a travel agent product, played at 1.25x. The setup for this product is under
+[Reproduce the travel demo](#reproduce-the-travel-demo).
 
 1. You type a sentence.
 2. Intent-1 offers the next question and its options.
@@ -16,7 +17,8 @@ A real run, in real time, on a hotel-search product.
    chat with the model; Intent-1 built the first request only. A long chat sends only its most
    recent turns.
 
-A globe turns behind the box and flies to any place the sentence names.
+A globe turns behind the box. Options that are real places show on it as pins you can tap, and it
+flies to any place the sentence names.
 
 No product is built into the code. Questions come from your Intent-1 product; pickers, icons and
 answers come from the model. The prompts do carry a few worked examples (a table booking, a hotel
@@ -210,8 +212,6 @@ https://ai-autocomplete.com/docs/react/authentication
 - **Change the model.** Set `PICKER_MODEL` and `ANSWER_MODEL` in `.env`.
 - **Change the look.** `LOOK` in `src/components/chat/chat-app.tsx`, plus `src/app/chat.css` and
   `src/app/stage.css` (the globe's look).
-- **Put a picker's options on the globe.** Call `useStage.getState().show(owner, places, pick)`
-  from your picker (`src/lib/stage.ts`).
 
 ## License
 

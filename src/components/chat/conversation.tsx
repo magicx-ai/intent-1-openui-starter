@@ -95,17 +95,9 @@ export function Conversation(props: {
   const latest = React.useRef<() => void>(() => {});
   const input = React.useRef<HTMLDivElement>(null);
 
-  // What the app knows about the user, for AI Autocomplete to tailor its options to. A bare
-  // user_location reads as "already known" (AIA skips asking where); spelled out, it turns the
-  // where question into the city's own neighborhoods and places.
+  // What the app knows about the user, for Intent-1 to tailor its options to: where they are.
   const additionalContext = React.useMemo(
-    () =>
-      demo.userLocation
-        ? {
-            user_location: demo.userLocation,
-            instructions: `The user is in ${demo.userLocation}. Suggest places in ${demo.userLocation}, never other cities.`,
-          }
-        : undefined,
+    () => (demo.userLocation ? { user_location: demo.userLocation } : undefined),
     [],
   );
 
@@ -213,8 +205,12 @@ export function Conversation(props: {
     ? leadKey.split("\u0000").filter((name) => !leadIns.has(name))
     : [];
   if (freshLeads.length) setLeadIns(new Set([...leadIns, ...freshLeads]));
+  // Answers tapped into an empty box. There the product's own opening words lead into the answer
+  // ("I want to visit" + Mexico), so the picker model's joining word would be one too many.
+  const [opened, setOpened] = React.useState<Set<string>>(() => new Set());
   const joinFor = (e: Entry) =>
     e.kind === "completed" &&
+    !(e.id === entries[0]?.id && opened.has(e.parameter)) &&
     !leadIns.has(e.parameter.trim().toLowerCase()) &&
     tapped.has(tapKey(e.parameter, e.value))
       ? headers[e.parameter]?.join || undefined
@@ -315,6 +311,17 @@ export function Conversation(props: {
   ) => {
     const option = optionFor(options, value);
     setTapped((prev) => new Set(prev).add(tapKey(parameter, option.text)));
+    // Changing an answer keeps what its first tap decided.
+    if (!sdk.editingParam) {
+      const empty = !String(sdk.inputProps.value ?? "").trim();
+      setOpened((prev) => {
+        if (prev.has(parameter) === empty) return prev;
+        const next = new Set(prev);
+        if (empty) next.add(parameter);
+        else next.delete(parameter);
+        return next;
+      });
+    }
     // A question that takes several answers, answered with several: the picker's own Done hands
     // them over as one text ("pool, parking"), which is no option of the question, and the SDK
     // drops an answer it cannot find. So each value is ticked in the SDK's own list, then the
