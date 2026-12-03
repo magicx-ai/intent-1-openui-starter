@@ -1,4 +1,5 @@
 import { completeJSON } from "@/lib/generate-ui";
+import { guard } from "@/lib/guard";
 
 export const runtime = "nodejs";
 
@@ -13,6 +14,8 @@ const SYSTEM = [
 // POST { context, request, steps: string[] } → { text }
 // The confirmation under a sent request's steps.
 export async function POST(req: Request) {
+  const refused = guard(req);
+  if (refused) return refused;
   const { context, request, steps } = (await req.json()) as {
     context?: unknown;
     request?: unknown;

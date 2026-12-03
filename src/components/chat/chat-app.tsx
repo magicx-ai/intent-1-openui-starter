@@ -10,7 +10,7 @@ import { demo } from "@/demo.config";
 import type { GenerationLimits } from "@/lib/genui/engine";
 import { FONT_STACKS, makeThemes } from "@/lib/theme";
 
-import { Conversation } from "./conversation";
+import { AIA_KEY, Conversation } from "./conversation";
 
 // The look of the app and of OpenUI's components inside it.
 const LOOK = { accent: "#0d0d0d", radius: 16, font: "system" } as const;
@@ -20,36 +20,28 @@ const noopSubscribe = () => () => {};
 
 // Everything here depends on the browser (session designs, the clock), so the app renders
 // client-side only; the page background covers the first frame.
-export default function ChatApp() {
+export default function ChatApp(props: { modelKey: boolean }) {
   const mounted = React.useSyncExternalStore(
     noopSubscribe,
     () => true,
     () => false,
   );
   if (!mounted) return null;
-  return <Shell />;
+  return <Shell modelKey={props.modelKey} />;
 }
 
-function Shell() {
-  // Which keys .env has (GET /api/aia/status); unknown until it answers.
-  const [keys, setKeys] = React.useState<{ aia: boolean; model: boolean }>();
-  React.useEffect(() => {
-    fetch("/api/aia/status")
-      .then((r) => r.json())
-      .then((j) => setKeys({ aia: !!j.aia, model: !!j.model }))
-      .catch(() => setKeys({ aia: false, model: false }));
-  }, []);
+function Shell({ modelKey }: { modelKey: boolean }) {
 
   // With no model key the pickers are drawn from the built-in template (lib/genui/template.ts).
   const limits: GenerationLimits = React.useMemo(
     () => ({
       model: "server",
-      generate: !!keys?.model,
+      generate: modelKey,
       offReason: "No model key",
       perMinute: 20,
       dailyBudget: 400,
     }),
-    [keys?.model],
+    [modelKey],
   );
 
   // A new chat remounts the conversation (and the SDK session inside it).
@@ -78,14 +70,12 @@ function Shell() {
                   <SquarePen size={20} strokeWidth={1.8} />
                 </button>
               </header>
-              {keys && (
-                <Conversation
-                  key={round}
-                  live={keys.aia}
-                  limits={limits}
-                  onStage={setStage}
-                />
-              )}
+              <Conversation
+                key={round}
+                live={!!AIA_KEY}
+                limits={limits}
+                onStage={setStage}
+              />
             </main>
           </div>
         </KnownIconContext.Provider>

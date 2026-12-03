@@ -1,5 +1,6 @@
 import lucideNames from "@/generated/lucide-names.json";
 import { completeJSON } from "@/lib/generate-ui";
+import { guard } from "@/lib/guard";
 
 export const runtime = "nodejs";
 
@@ -16,6 +17,8 @@ const SYSTEM = [
 // Names and icons for parameters that have no generated picker, e.g. ones AIA inferred from what
 // was typed. Icons outside lucide are dropped.
 export async function POST(req: Request) {
+  const refused = guard(req);
+  if (refused) return refused;
   const { context, params } = (await req.json()) as {
     context?: unknown;
     params?: unknown;

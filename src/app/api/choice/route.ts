@@ -5,12 +5,15 @@ import {
   type StreamEvent,
 } from "@/lib/generate-ui";
 import { CHOICE_SYSTEM_PROMPT } from "@/lib/system-prompt";
+import { guard } from "@/lib/guard";
 
 export const runtime = "nodejs";
 
 // POST { input } where input is a /suggest suggestion, a { query, context, suggestion }
 // object, or a whole /suggest response. Streams back OpenUI Lang as plain text.
 export async function POST(req: Request) {
+  const refused = guard(req);
+  if (refused) return refused;
   const { input } = (await req.json()) as { input?: unknown };
   const model = PICKER_MODEL;
 
@@ -61,7 +64,6 @@ export async function POST(req: Request) {
   return new Response(stream, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "X-Choice-Prompt": encodeURIComponent(userPrompt),
     },
   });
 }

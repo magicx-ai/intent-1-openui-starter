@@ -55,6 +55,9 @@ const CONFIRM_TIMEOUT_MS = 2500;
 // only record while picking, and a tapped chip reopens its picker there. AI Autocomplete builds the
 // first request only: once it is sent, the box is a plain one for follow-up questions to the model
 // that answers.
+// Next.js writes NEXT_PUBLIC_ values into the page at build time (.env).
+export const AIA_KEY = process.env.NEXT_PUBLIC_AIA_KEY ?? "";
+
 // MapLibre touches `window` at import: the globe loads in the browser only, and only when on.
 const StageMap = React.lazy(() => import("@/components/globe/stage-map"));
 
@@ -107,11 +110,9 @@ export function Conversation(props: {
   );
 
   const sdk = useAIAutocomplete({
-    apiConfig: {
-      // This app's own route (src/app/api/aia), which adds AIA_API_KEY and forwards the request.
-      endpoint: "/api/aia/suggest",
-      apiKey: "server-side",
-    },
+    // The SDK talks to Intent-1 itself, straight from the browser, with your public key. A public
+    // key (pk_v1_...) is made for that; never put a secret key (sk_v1_...) here.
+    apiConfig: { apiKey: AIA_KEY },
     closeDropdownOnBlur: false,
     showProducts: false,
     additionalContext,
@@ -594,7 +595,7 @@ export function Conversation(props: {
 
   const note = !props.live ? (
     <p className="composer-note composer-note--warn">
-      Not connected. Set AIA_API_KEY in .env and restart the dev server.
+      Not connected. Set NEXT_PUBLIC_AIA_KEY in .env and restart the dev server.
     </p>
   ) : error ? (
     <p className="composer-note composer-note--warn">

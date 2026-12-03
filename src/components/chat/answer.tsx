@@ -70,7 +70,10 @@ export function AnswerTurns(props: {
                       );
                     else if (event.type === BuiltinActionType.OpenUrl) {
                       const url = event.params?.["url"];
-                      if (typeof url === "string") window.open(url, "_blank");
+                      // Only web links, opened with no handle back to this page: the URL is
+                      // model output.
+                      if (typeof url === "string" && /^https?:\/\//i.test(url))
+                        window.open(url, "_blank", "noopener,noreferrer");
                     }
                   }}
                 />

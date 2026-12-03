@@ -4,12 +4,15 @@ import {
   streamGeneratedUI,
   type ChatMessage,
 } from "@/lib/generate-ui";
+import { guard } from "@/lib/guard";
 
 export const runtime = "nodejs";
 
 // POST { history, message }: answers a sent chat message with OpenUI Lang (OpenUI's stock
 // chat library), streamed as plain text.
 export async function POST(req: Request) {
+  const refused = guard(req);
+  if (refused) return refused;
   const body = (await req.json()) as {
     history?: unknown;
     message?: unknown;
@@ -21,7 +24,7 @@ export async function POST(req: Request) {
         (m) =>
           (m?.role === "user" || m?.role === "assistant") &&
           typeof m.content === "string",
-      )
+      ).slice(-12)
     : [];
 
   const encoder = new TextEncoder();
@@ -30,7 +33,7 @@ export async function POST(req: Request) {
       try {
         for await (const event of streamGeneratedUI({
           model: ANSWER_MODEL,
-          userPrompt: body.message as string,
+          userPrompt: (body.message as string).slice(0, 4000),
           history,
           systemPrompt: answerSystemPrompt(),
           reasoningEffort: "low",
