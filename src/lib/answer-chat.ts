@@ -2,6 +2,8 @@
 
 import React from "react";
 
+import { errorText } from "./stream-response";
+
 
 // One message in an answered chat. `content` is what the model sees (for a button press, OpenUI's
 // stored form: the label plus the form's values); `display` is what the bubble shows.
@@ -67,7 +69,7 @@ export function useAnswerChat() {
           signal: controller.signal,
         });
         if (!res.ok || !res.body)
-          throw new Error(`${res.status} ${await res.text()}`);
+          throw new Error((await errorText(res)).slice(0, 300));
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let text = "";

@@ -8,7 +8,8 @@ decides what to ask, and a model designs each picker with [OpenUI](https://www.o
 3. A model draws that question as a picker: a list, chips, stars, a slider, a stepper, a calendar
    or a time wheel.
 4. Your pick lands in the sentence as a chip. Repeat until done.
-5. Send, and the model answers with OpenUI components.
+5. Send, and the model answers with OpenUI components. From here the box is a plain follow-up
+   chat with the model; Intent-1 built the first request only.
 
 A globe turns behind the box and flies to any place the sentence names.
 
@@ -120,6 +121,7 @@ Everything about your product lives in `src/demo.config.ts`. All of it is option
 | `userLocation` | Your user's city. Sent to Intent-1, and the globe's starting point. |
 | `globe` | `false` turns the globe off. |
 | `greeting`, `placeholder` | The line over the box and the hint inside it. |
+| `doneTitle` | The start of the plain confirmation line used when the model's own is slow. |
 
 ## Troubleshooting
 
@@ -128,9 +130,10 @@ Everything about your product lives in `src/demo.config.ts`. All of it is option
 | "Not connected" under the box | `NEXT_PUBLIC_AIA_KEY` is empty. Set it and restart `npm run dev`. |
 | "Couldn't reach AI Autocomplete" with a 401 | Wrong key, or a secret key (`sk_v1_`). Use a public key (`pk_v1_`). |
 | The key is refused and it is limited to certain sites | Add `http://localhost:3000` to the sites the key allows, at https://ai-autocomplete.com/account/keys. |
-| Pickers are always a plain list | `GOOGLE_API_KEY` is empty (a note under the box says so) or the model call failed (a line above the list gives the reason). |
+| Pickers are always a plain list | `GOOGLE_API_KEY` is empty (a note under the box says so) or the model call failed (a line above the list gives the provider's own error, such as an invalid key or unknown model). |
 | No questions appear | Your product has nothing to ask for that sentence. Edit it at https://ai-autocomplete.com/edit. |
-| The globe never moves | No model key, or the sentence names no place. |
+| The globe never moves | No model key, the model call failed (the browser console says why), the sentence is a single word, or it names no place. |
+| "Couldn't answer" after Send | The model call failed. The message after it is the provider's error. |
 
 ## How it works
 

@@ -12,7 +12,7 @@ export function guard(req: Request): Response | null {
   // A page on another site may not use this server from its visitors' browsers.
   const origin = req.headers.get("origin");
   const host = req.headers.get("host");
-  if (origin && host && new URL(origin).host !== host)
+  if (origin && host && hostOf(origin) !== host)
     return refuse(403, "cross-origin requests are not allowed");
 
   if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES)
@@ -27,6 +27,15 @@ export function guard(req: Request): Response | null {
   recent.set(caller, hits);
   if (recent.size > 5_000) recent.clear();
   return null;
+}
+
+// The host inside an Origin header; "" for one that is no address ("null").
+function hostOf(origin: string) {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return "";
+  }
 }
 
 const refuse = (status: number, message: string) =>

@@ -56,18 +56,23 @@ function SceneView({ props }: { props: z.infer<typeof SceneProps> }) {
       (name(now.focus) === name(focus) ||
         now.sights.some((s) => name(s) === name(focus)) ||
         near(now.focus, focus));
-    const sameStart =
-      !home ||
-      (!!stage.home &&
-        (name(stage.home) === name(home) || near(stage.home, home)));
+    // A scene that comes back without the start: kept while the start is still in what was said
+    // (the model left it out), dropped once the user has taken it out of the sentence.
+    const stillSaid =
+      !!stage.home &&
+      (stage.said ?? "").toLowerCase().includes(name(stage.home));
+    const sameStart = home
+      ? !!stage.home &&
+        (name(stage.home) === name(home) || near(stage.home, home))
+      : !stage.home || stillSaid;
     if (samePlace && sameStart) return;
     const travel = props.travel?.trim() || undefined;
     // One update, so the map redraws once.
     useStage.setState({
-      home: home ?? (samePlace ? stage.home : undefined),
+      home,
       scene:
         samePlace && now
-          ? { ...now, travel: travel ?? now.travel }
+          ? { ...now, travel: home ? (travel ?? now.travel) : undefined }
           : {
               focus,
               travel,

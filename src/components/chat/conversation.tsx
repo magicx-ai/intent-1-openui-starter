@@ -199,9 +199,22 @@ export function Conversation(props: {
   const [tapped, setTapped] = React.useState<Set<string>>(() => new Set());
   const tapKey = (parameter: string, value: string) =>
     `${parameter}\u0000${value.trim().toLowerCase()}`;
+  // Intent-1's own joining word for a question (`lead_in`, "near" for a landmark) wins over the
+  // one the picker's model wrote; "" from Intent-1 means the answer needs none.
+  const [leadIns, setLeadIns] = React.useState<Record<string, string>>({});
+  const offered = sdk.suggestionPills as (Suggestion & { lead_in?: unknown })[];
+  const leadKey = offered
+    .map((s) => `${s.parameter}=${typeof s.lead_in === "string" ? s.lead_in : "\u0000"}`)
+    .join("|");
+  React.useEffect(() => {
+    const now = (live.current.suggestionPills as typeof offered).flatMap((s) =>
+      typeof s.lead_in === "string" ? [[s.parameter, s.lead_in.trim()]] : [],
+    );
+    if (now.length) setLeadIns((prev) => ({ ...prev, ...Object.fromEntries(now) }));
+  }, [leadKey]);
   const joinFor = (e: Entry) =>
     e.kind === "completed" && tapped.has(tapKey(e.parameter, e.value))
-      ? headers[e.parameter]?.join
+      ? (leadIns[e.parameter] ?? headers[e.parameter]?.join) || undefined
       : undefined;
   const joins = Object.fromEntries(
     entries.flatMap((e) => {
@@ -274,7 +287,8 @@ export function Conversation(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [next, context],
   );
-  const activeReady = usePickerReady(activeStep, limits);
+  // Once the request is sent no picker is shown, so none is designed.
+  const activeReady = usePickerReady(sentAny ? null : activeStep, limits);
 
   // What the user has typed for the active parameter narrows its options, as in the SDK's own
   // dropdown; the picker hides the rest. Null while nothing narrows them (or while loading, when

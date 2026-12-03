@@ -3,6 +3,7 @@
 import React from "react";
 
 import type { ChoiceStep } from "../choice-prompt";
+import { errorText } from "../stream-response";
 import { PROMPT_VERSION } from "../system-prompt";
 import { declaredInputs } from "./selection";
 import { templateProgram } from "./template";
@@ -288,7 +289,8 @@ async function runJob(key: string, limits: GenerationLimits) {
       body: JSON.stringify({ input: spec.body, model: limits.model }),
       signal: controller.signal,
     });
-    if (!res.ok || !res.body) throw new Error((await res.text()).slice(0, 200));
+    if (!res.ok || !res.body)
+      throw new Error((await errorText(res)).slice(0, 200));
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let text = "";

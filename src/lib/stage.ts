@@ -2,6 +2,8 @@
 
 import { create } from "zustand";
 
+import { errorText } from "./stream-response";
+
 // The stage (demo.config.ts, `globe: true`): one map fills the screen behind the box. This store
 // ties the page to it: the model's scene for what the user has said goes in here, and the map
 // (components/globe/stage-map.tsx) draws it.
@@ -9,7 +11,7 @@ import { create } from "zustand";
 export type Spot = { label: string; lat: number; lng: number };
 
 // A place a picker offers, as a pin that can be tapped. No picker in this starter puts places
-// here yet; the map already draws and reports them (see README, "Put a picker's places on the globe").
+// here yet; the map already draws and reports them (see README, "Put a picker's options on the globe").
 export type StagePlace = Spot & { value: string; price?: number };
 
 // The scene the model wrote for the place a request names (components/globe/map-scene.tsx).
@@ -27,6 +29,8 @@ type Stage = {
   // Where the user is, when the scene says: drawn with a line to the place.
   home?: Spot;
   scene?: Scene;
+  // The words the latest scene was asked for (the sentence, and where the user is).
+  said?: string;
   show: (
     owner: string,
     places: StagePlace[],
@@ -57,6 +61,7 @@ export const useStage = create<Stage>((set) => ({
 export type SceneInput = { context?: string; said: string; userLocation?: string };
 const scenes = new Map<string, Promise<string | null>>();
 export function sceneFor(input: SceneInput): Promise<string | null> {
+  useStage.setState({ said: `${input.said} ${input.userLocation ?? ""}` });
   const key = JSON.stringify(input).toLowerCase();
   let found = scenes.get(key);
   if (!found) {
@@ -65,7 +70,11 @@ export function sceneFor(input: SceneInput): Promise<string | null> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     })
-      .then((res) => (res.ok ? res.text() : null))
+      .then(async (res) => {
+        if (res.ok) return res.text();
+        console.warn(`Globe scene failed: ${await errorText(res)}`);
+        return null;
+      })
       .then((text) => {
         const program =
           text?.match(/```openui-lang\n([\s\S]*?)```/)?.[1]?.trim() ??

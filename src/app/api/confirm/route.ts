@@ -16,7 +16,7 @@ const SYSTEM = [
 export async function POST(req: Request) {
   const refused = guard(req);
   if (refused) return refused;
-  const { context, request, steps } = (await req.json()) as {
+  const { context, request, steps } = (await req.json().catch(() => ({}))) as {
     context?: unknown;
     request?: unknown;
     steps?: unknown;

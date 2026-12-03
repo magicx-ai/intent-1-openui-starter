@@ -55,8 +55,11 @@ export function GeneratedPicker(props: {
     onPick.current = props.onPick;
   });
   const commit = React.useCallback((text: string) => {
+    // One pick per tap: a double tap answers once. The latch lifts again shortly, so a pick the
+    // page turned down does not leave the picker dead.
     if (picked.current) return;
     picked.current = true;
+    setTimeout(() => (picked.current = false), 1500);
     onPick.current(text);
   }, []);
   const answer = React.useMemo(

@@ -30,6 +30,10 @@ function provider(effort?: string) {
   };
 }
 
+// What a provider's error reply says: its own message when it has one, else the reply cut short.
+const said = (body: string) =>
+  body.match(/"message"\s*:\s*"((?:[^"\\]|\\.)+)"/)?.[1] ?? body.slice(0, 300);
+
 // One chat message, for multi-turn calls (the answer chat sends its whole history).
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -71,9 +75,7 @@ export async function* streamGeneratedUI(opts: {
     signal: opts.signal,
   });
   if (!res.ok || !res.body) {
-    throw new Error(
-      `model ${res.status}: ${(await res.text()).slice(0, 500)}`,
-    );
+    throw new Error(`model ${res.status}: ${said(await res.text())}`);
   }
 
   const decoder = new TextDecoder();
@@ -131,7 +133,7 @@ export async function completeJSON(opts: {
     signal: opts.signal,
   });
   if (!res.ok)
-    throw new Error(`model ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    throw new Error(`model ${res.status}: ${said(await res.text())}`);
   const json = await res.json();
   return JSON.parse(json.choices?.[0]?.message?.content ?? "{}");
 }
