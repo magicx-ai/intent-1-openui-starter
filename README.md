@@ -5,7 +5,7 @@ decides what to ask, and a model designs each picker with [OpenUI](https://www.o
 
 ![Two runs of the starter on a travel product: a hiking trip, then a bachelor party. Each question's places show as pins on the globe, and the map draws the way there once a place is picked](docs/demo.gif)
 
-Two real runs on a travel agent product, played at 1.25x. The setup for this product is under
+Two real runs on a travel agent product. The setup for this product is under
 [Reproduce the travel demo](#reproduce-the-travel-demo).
 
 1. You type a sentence.
