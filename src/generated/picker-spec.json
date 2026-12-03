@@ -1,0 +1,410 @@
+{
+  "root": "Pick",
+  "components": {
+    "Pick": {
+      "signature": "Pick(field: OptionList | Chips | Stars | Slider | Stepper | DateGrid | DatePicker | TimeWheel, title?: string, join?: string, icon?: Icon)",
+      "description": "Root. field is one OptionList, Chips, Stars, Slider, Stepper, DateGrid, DatePicker or TimeWheel. title is the parameter's 1–3 word name (\"Party size\"). join is the word that joins the answer into the user's sentence (\"for\" before \"2 people\", \"on\" before a day, \"at\" before a time or place name, \"in\" before a neighborhood, \"with\" before features), or \"\" when the answer reads on its own. icon is a fitting lucide Icon for the parameter."
+    },
+    "OptionList": {
+      "signature": "OptionList(name: string, items: {value: string, label: string, detail?: string, icon?: string, image?: string}[], multiple?: boolean, other?: string)",
+      "description": "The picker: a vertical list, one row per option, each on one line. A tap answers. items: {value, label, detail?, icon? (lucide), image? (only an image the options came with)}. multiple: rows get small checkboxes and a submit button. other: placeholder for a last row where the user types their own answer."
+    },
+    "Chips": {
+      "signature": "Chips(name: string, items: {value: string, label: string, icon?: string}[], multiple?: boolean)",
+      "description": "Many short options (one or two words each) as pills that wrap onto several lines. A tap answers. items: {value, label, icon? (lucide)}. multiple: taps tick several pills and a Done button answers with all of them."
+    },
+    "Stars": {
+      "signature": "Stars(name: string, items: {value: string, stars: number}[], any?: string)",
+      "description": "A rating, star class or quality level as one row of five stars; a tap answers with the nearest option. items: {value, stars} with stars the option's place on five stars (\"4+ stars\" → 4, \"4.5 and up\" → 4.5, \"5-star\" → 5, \"luxury\" → 5, \"9+ wonderful\" → 4.5). any: the given option with no minimum (\"Any rating\"), only when one is given."
+    },
+    "Slider": {
+      "signature": "Slider(name: string, min: number, max: number, step?: number, initial?: number, format: string)",
+      "description": "A limit on one number as one handle on a track (a price cap, a distance, a wait). min, max, step: the track, in the options' unit; initial: the likeliest given limit. format: the answer with {} where the number goes (\"under ${} a night\", \"within {} miles\", \"under {} min\")."
+    },
+    "Stepper": {
+      "signature": "Stepper(name: string, min: number, max: number, initial?: number, singular: string, plural: string)",
+      "description": "A count of people or things as one number with − and + (travelers, guests, party size, rooms, bags). min, max: the smallest and largest given count; initial: the likeliest count. singular, plural: what is counted, lowercase (\"traveler\", \"travelers\"); the answer is \"2 travelers\"."
+    },
+    "DateGrid": {
+      "signature": "DateGrid(name: string)",
+      "description": "The date picker, for any one day: the AI Autocomplete SDK's month calendar. A tap answers."
+    },
+    "DatePicker": {
+      "signature": "DatePicker(name: string, mode?: \"single\" | \"range\", rules?: {required?: boolean}, presets?: string[])",
+      "description": "Always-visible one-month calendar. mode \"range\" picks a start and end date; \"single\" picks one date."
+    },
+    "TimeWheel": {
+      "signature": "TimeWheel(name: string, initial?: string)",
+      "description": "The time picker: iOS-style hour, minute and AM/PM wheels, tap the top row hour or minutes to type the time there. initial: the suggested time (\"7:00 PM\")."
+    },
+    "Icon": {
+      "signature": "Icon(name: string, category?: string)",
+      "description": "A lucide icon by kebab-case name (e.g. 'circle-check'). Optional category picks a topical fallback when the name doesn't resolve."
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Pick": {
+        "$ref": "#/$defs/Pick"
+      },
+      "OptionList": {
+        "$ref": "#/$defs/OptionList"
+      },
+      "Chips": {
+        "$ref": "#/$defs/Chips"
+      },
+      "Stars": {
+        "$ref": "#/$defs/Stars"
+      },
+      "Slider": {
+        "$ref": "#/$defs/Slider"
+      },
+      "Stepper": {
+        "$ref": "#/$defs/Stepper"
+      },
+      "DateGrid": {
+        "$ref": "#/$defs/DateGrid"
+      },
+      "DatePicker": {
+        "$ref": "#/$defs/DatePicker"
+      },
+      "TimeWheel": {
+        "$ref": "#/$defs/TimeWheel"
+      },
+      "Icon": {
+        "$ref": "#/$defs/Icon"
+      }
+    },
+    "required": [
+      "Pick",
+      "OptionList",
+      "Chips",
+      "Stars",
+      "Slider",
+      "Stepper",
+      "DateGrid",
+      "DatePicker",
+      "TimeWheel",
+      "Icon"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Pick": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/OptionList"
+              },
+              {
+                "$ref": "#/$defs/Chips"
+              },
+              {
+                "$ref": "#/$defs/Stars"
+              },
+              {
+                "$ref": "#/$defs/Slider"
+              },
+              {
+                "$ref": "#/$defs/Stepper"
+              },
+              {
+                "$ref": "#/$defs/DateGrid"
+              },
+              {
+                "$ref": "#/$defs/DatePicker"
+              },
+              {
+                "$ref": "#/$defs/TimeWheel"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "join": {
+            "type": "string"
+          },
+          "icon": {
+            "$ref": "#/$defs/Icon"
+          }
+        },
+        "required": [
+          "field"
+        ],
+        "additionalProperties": false,
+        "description": "Root. field is one OptionList, Chips, Stars, Slider, Stepper, DateGrid, DatePicker or TimeWheel. title is the parameter's 1–3 word name (\"Party size\"). join is the word that joins the answer into the user's sentence (\"for\" before \"2 people\", \"on\" before a day, \"at\" before a time or place name, \"in\" before a neighborhood, \"with\" before features), or \"\" when the answer reads on its own. icon is a fitting lucide Icon for the parameter."
+      },
+      "OptionList": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "icon": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "other": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "The picker: a vertical list, one row per option, each on one line. A tap answers. items: {value, label, detail?, icon? (lucide), image? (only an image the options came with)}. multiple: rows get small checkboxes and a submit button. other: placeholder for a last row where the user types their own answer."
+      },
+      "Chips": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "icon": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "multiple": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Many short options (one or two words each) as pills that wrap onto several lines. A tap answers. items: {value, label, icon? (lucide)}. multiple: taps tick several pills and a Done button answers with all of them."
+      },
+      "Stars": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "stars": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "value",
+                "stars"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "any": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "A rating, star class or quality level as one row of five stars; a tap answers with the nearest option. items: {value, stars} with stars the option's place on five stars (\"4+ stars\" → 4, \"4.5 and up\" → 4.5, \"5-star\" → 5, \"luxury\" → 5, \"9+ wonderful\" → 4.5). any: the given option with no minimum (\"Any rating\"), only when one is given."
+      },
+      "Slider": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number"
+          },
+          "initial": {
+            "type": "number"
+          },
+          "format": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "min",
+          "max",
+          "format"
+        ],
+        "additionalProperties": false,
+        "description": "A limit on one number as one handle on a track (a price cap, a distance, a wait). min, max, step: the track, in the options' unit; initial: the likeliest given limit. format: the answer with {} where the number goes (\"under ${} a night\", \"within {} miles\", \"under {} min\")."
+      },
+      "Stepper": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "initial": {
+            "type": "number"
+          },
+          "singular": {
+            "type": "string"
+          },
+          "plural": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "min",
+          "max",
+          "singular",
+          "plural"
+        ],
+        "additionalProperties": false,
+        "description": "A count of people or things as one number with − and + (travelers, guests, party size, rooms, bags). min, max: the smallest and largest given count; initial: the likeliest count. singular, plural: what is counted, lowercase (\"traveler\", \"travelers\"); the answer is \"2 travelers\"."
+      },
+      "DateGrid": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "The date picker, for any one day: the AI Autocomplete SDK's month calendar. A tap answers."
+      },
+      "DatePicker": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "range"
+            ]
+          },
+          "rules": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "presets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "Always-visible one-month calendar. mode \"range\" picks a start and end date; \"single\" picks one date."
+      },
+      "TimeWheel": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "The time picker: iOS-style hour, minute and AM/PM wheels, tap the top row hour or minutes to type the time there. initial: the suggested time (\"7:00 PM\")."
+      },
+      "Icon": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "A lucide icon by kebab-case name (e.g. 'circle-check'). Optional category picks a topical fallback when the name doesn't resolve."
+      }
+    }
+  },
+  "id": "aia-picker"
+}

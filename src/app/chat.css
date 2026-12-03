@@ -1,0 +1,5281 @@
+/* The chat app (src/components/chat): a white, ChatGPT-style shell around AI Autocomplete and the
+   generated pickers. Pickers come from the OpenUI theme (src/lib/theme.ts), flattened here. */
+
+html,
+body {
+  background: #fff;
+}
+
+.app {
+  --bg: #fff;
+  --sidebar-bg: #f9f9f9;
+  --text: #0d0d0d;
+  --text-2: #5d5d5d;
+  --text-3: #8f8f8f;
+  --line: #ececec;
+  --line-strong: #dddddd;
+  --hover: rgba(0, 0, 0, 0.05);
+  --active: rgba(0, 0, 0, 0.07);
+  --pill: #ececec;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  /* used by the design panel (panel.css) */
+  --panel-w: 460px;
+  --hairline: rgba(0, 0, 0, 0.08);
+  --fill: rgba(0, 0, 0, 0.05);
+  --fill-strong: rgba(0, 0, 0, 0.09);
+  --accent: var(--openui-interactive-accent-default);
+  --accent-glow: color-mix(in srgb, var(--accent) 30%, transparent);
+  /* generated components (apple.css): flat white surfaces, black pins */
+  --travel-accent: var(--openui-interactive-accent-default);
+  --travel-accent-glow: color-mix(
+    in srgb,
+    var(--travel-accent) 30%,
+    transparent
+  );
+  --travel-glass: #fff;
+  --travel-glass-border: var(--line-strong);
+  --travel-pin-a: #3a3a3a;
+  --travel-pin-b: #0d0d0d;
+
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--app-font);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.icon-btn,
+.demo-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  color: var(--text-2);
+  background: none;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.icon-btn:hover,
+.demo-icon-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* ---------- sidebar ---------- */
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  flex: none;
+  padding: 0 8px 8px;
+  background: var(--sidebar-bg);
+  transition: margin-left 320ms var(--ease);
+  overflow-y: auto;
+}
+
+.app--collapsed .sidebar {
+  margin-left: -260px;
+}
+
+.sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 2px 0 6px;
+}
+
+.brand {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--text);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.nav-item:hover {
+  background: var(--hover);
+}
+
+.nav-item.is-active {
+  background: var(--active);
+}
+
+.nav-item svg {
+  flex: none;
+}
+
+.nav-item kbd {
+  margin-left: auto;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.nav-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-item-note {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 20px;
+}
+
+.sidebar-section h2 {
+  padding: 0 10px 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.sidebar-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--text);
+}
+
+.sidebar-foot-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.sidebar-foot-text strong {
+  font-weight: 500;
+}
+
+.sidebar-foot-text span {
+  color: var(--text-3);
+}
+
+.scrim {
+  display: none;
+}
+
+/* ---------- main ---------- */
+
+.main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 52px;
+  flex: none;
+  padding: 0 10px;
+}
+
+.topbar-menu {
+  display: none;
+}
+
+.topbar-new {
+  margin-left: auto;
+}
+
+.switcher {
+  position: relative;
+}
+
+.switcher-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--text);
+  background: none;
+  cursor: pointer;
+}
+
+.switcher-btn svg {
+  color: var(--text-3);
+}
+
+.switcher-btn:hover {
+  background: var(--hover);
+}
+
+.switcher-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, calc(100vw - 32px));
+  padding: 6px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06),
+    0 12px 32px -8px rgba(0, 0, 0, 0.18);
+  animation: menu-in 180ms var(--ease-out);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.switcher-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  cursor: pointer;
+}
+
+.switcher-item:hover {
+  background: var(--hover);
+}
+
+.switcher-item-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.switcher-item-text small {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+/* ---------- chat ---------- */
+
+/* One per tab and use case; the hidden ones keep their chats (chat-app.tsx). */
+.chat-slot {
+  display: contents;
+}
+
+.chat-slot[hidden] {
+  display: none;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.chat--empty {
+  justify-content: center;
+  padding-bottom: 12vh;
+}
+
+.chat--empty .chat-scroll {
+  display: none;
+}
+
+.chat--empty .chat-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.chat-greeting {
+  margin-bottom: 28px;
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 34px;
+  letter-spacing: -0.01em;
+  text-align: center;
+  animation: rise 520ms var(--ease-out) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.starters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  animation: rise 520ms 80ms var(--ease-out) both;
+}
+
+.starter {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-2);
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.starter:hover {
+  color: var(--text);
+  background: #f7f7f7;
+}
+
+.starter:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.composer-note {
+  padding: 8px 0 10px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--text-3);
+}
+
+.composer-note--warn {
+  color: #b4540a;
+}
+
+.chat--docked {
+  position: relative;
+}
+
+.chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+}
+
+.chat-thread {
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+}
+
+.chat-hint {
+  margin-top: 26vh;
+  font-size: 15px;
+  text-align: center;
+  color: var(--text-3);
+  animation: rise 520ms var(--ease-out) both;
+}
+
+.chat-dock {
+  padding: 0 16px;
+}
+
+.chat-dock > * {
+  max-width: 768px;
+  margin-inline: auto;
+}
+
+/* ---------- composer ---------- */
+
+.composer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 768px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow:
+    0 4px 4px rgba(0, 0, 0, 0.04),
+    0 0 1px rgba(0, 0, 0, 0.62);
+  transition: box-shadow 200ms ease;
+}
+
+.composer:focus-within {
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.06),
+    0 0 1px rgba(0, 0, 0, 0.7);
+}
+
+.composer--panel-below .composer-panel-wrap {
+  order: 2;
+}
+
+.composer--panel-below .composer-panel {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+
+/* A new picker fades in while the last one fades out over it. */
+.swap {
+  position: relative;
+}
+
+/* The next question's options rise in after the old ones have left (motion spec section 4). */
+.swap-item {
+  animation: swap-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+}
+
+.swap-ghost {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+  animation: swap-out 160ms ease both;
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes swap-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* One line saying what is being worked on, before the design starts arriving. */
+.designing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.designing span,
+.apanel-thinking {
+  color: transparent;
+  background: linear-gradient(
+    90deg,
+    var(--text-3) 0%,
+    var(--text-3) 35%,
+    var(--text) 50%,
+    var(--text-3) 65%,
+    var(--text-3) 100%
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: text-shimmer 1.6s linear infinite;
+}
+
+/* Picked, while AIA works out the next parameter. */
+.apanel .gpicker-render {
+  transition: opacity 240ms ease;
+}
+
+.apanel.is-waiting .gpicker-render {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.apanel-thinking {
+  margin-left: auto;
+  font-size: 13px;
+}
+
+/* A thin sweep along the box's top edge while AI Autocomplete is thinking. */
+.composer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 28px;
+  right: 28px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #0d0d0d 50%, transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+}
+
+.composer.is-loading::after {
+  opacity: 0.35;
+  animation: sweep 1.1s var(--ease) infinite;
+}
+
+@keyframes sweep {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+
+.composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 56px;
+  padding: 10px 10px 10px 20px;
+}
+
+/* The field: contentEditable, run by the SDK (src/components/chat/editable.ts). */
+.composer-input {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  /* Five lines, then the text scrolls inside the box. */
+  max-height: calc(5lh + 12px);
+  padding: 6px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-size: 16px;
+  line-height: 26px;
+  color: var(--text);
+  caret-color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  outline: none;
+  scrollbar-width: none;
+}
+
+.composer-input[data-aia-empty="true"]::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  top: 6px;
+  left: 0;
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+/* What AIA understood, as plain inline chips: one flat color, normal weight (the SDK's own chip
+   styling and per-chip letter-spacing are overridden); completed ones carry their parameter's icon. */
+.app .composer-input strong[data-seg] {
+  padding: 2px 6px;
+  margin: 0 1px;
+  border: 0;
+  border-radius: 6px;
+  font-weight: inherit !important;
+  font-variation-settings: inherit !important;
+  letter-spacing: normal !important;
+  color: inherit;
+  text-shadow: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: var(--pill);
+  box-shadow: none;
+  transition: background-color 180ms ease;
+}
+
+.app .composer-input strong[data-seg="completed"]:hover {
+  background: #dedede;
+  cursor: pointer;
+}
+
+.composer-input .magicx-aia-segment-icon {
+  display: inline-flex;
+  margin-right: 5px;
+  vertical-align: -2px;
+  animation: gen-in 320ms var(--ease-out) both;
+}
+
+/* Rebuilt on every keystroke: an icon already shown does not fade in again. */
+.composer-input .magicx-aia-segment-icon.is-settled {
+  animation: none;
+}
+
+.composer-input .magicx-aia-segment-icon svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.8;
+}
+
+.app .composer-input strong.magicx-aia-segment--editing {
+  box-shadow: inset 0 0 0 1.5px var(--text);
+}
+
+.composer-send {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--text);
+  cursor: pointer;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    box-shadow 300ms ease;
+}
+
+.composer-send:hover {
+  opacity: 0.8;
+}
+
+.composer-send:active {
+  transform: scale(0.92);
+}
+
+.composer-send:disabled {
+  background: #d7d7d7;
+  opacity: 1;
+  cursor: default;
+}
+
+.composer-send.is-ready:not(:disabled) {
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.08);
+}
+
+/* ---------- the attached panel ---------- */
+
+.composer-panel {
+  max-height: min(52vh, 520px);
+  overflow-y: auto;
+  border-bottom: 1px solid var(--line);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.apanel {
+  padding: 16px 18px 14px;
+  animation: apanel-in 420ms var(--ease-out) both;
+}
+
+@keyframes apanel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.apanel--loading {
+  padding: 16px 18px;
+}
+
+/* The picker's header, drawn by the generated Pick (src/components/picker/pick.tsx). */
+.pick-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  animation: gen-in 460ms var(--ease-out) both;
+}
+
+.pick-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pick-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.pick-question {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+
+/* A reopened row already names its parameter. */
+.prow-drawer .pick-head {
+  display: none;
+}
+
+.thinking {
+  color: transparent;
+  background: linear-gradient(
+    90deg,
+    var(--text-3) 0%,
+    var(--text-3) 35%,
+    var(--text) 50%,
+    var(--text-3) 65%,
+    var(--text-3) 100%
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: text-shimmer 1.6s linear infinite;
+}
+
+@keyframes text-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.apanel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.apanel-next {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.apanel-next:hover {
+  color: var(--text);
+  border-color: var(--text);
+}
+
+.apanel-skip {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-3);
+  background: none;
+  cursor: pointer;
+}
+
+.apanel-skip:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.gen-in {
+  animation: gen-in 460ms var(--ease-out) both;
+}
+
+@keyframes gen-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- icons ---------- */
+
+.glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--text);
+  animation: gen-in 420ms var(--ease-out) both;
+}
+
+.glyph-placeholder {
+  color: #c7c7c7;
+}
+
+/* ---------- chosen parameters (Airbnb-style rows) ---------- */
+
+.params {
+  display: flex;
+  flex-direction: column;
+}
+
+.prow {
+  scroll-margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  animation: rise 460ms var(--ease-out) both;
+}
+
+.prow:first-child {
+  border-top: 1px solid var(--line);
+}
+
+.prow-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 4px;
+}
+
+.prow-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+}
+
+.prow-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  color: #222;
+}
+
+.prow-value {
+  font-size: 14px;
+  line-height: 20px;
+  color: #6a6a6a;
+  overflow-wrap: anywhere;
+}
+
+.prow-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  color: #222;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease;
+}
+
+.prow-toggle:hover {
+  border-color: #222;
+}
+
+.prow-toggle svg {
+  transition: transform 320ms var(--ease);
+}
+
+.prow-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.prow-inferred {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: var(--text-3);
+}
+
+.prow-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 420ms var(--ease);
+}
+
+.prow.is-open .prow-drawer {
+  grid-template-rows: 1fr;
+}
+
+.prow-drawer-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.prow-drawer-inner > * {
+  padding: 0 4px 20px 44px;
+}
+
+/* ---------- a sent query ---------- */
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 32px;
+}
+
+.turn.is-leaving {
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.turn-user {
+  display: flex;
+  justify-content: flex-end;
+  animation: rise 360ms var(--ease-out) both;
+}
+
+.bubble {
+  max-width: 70%;
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: #f4f4f4;
+  overflow-wrap: anywhere;
+}
+
+.turn-assistant {
+  animation: rise 460ms 140ms var(--ease-out) both;
+}
+
+.thinking {
+  display: inline-block;
+  font-weight: 500;
+}
+
+.turn-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  list-style: none;
+}
+
+.turn-summary li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.turn-summary-title {
+  font-weight: 500;
+}
+
+.turn-summary-value {
+  color: var(--text-2);
+}
+
+/* ---------- generated pickers ---------- */
+
+.picker-render {
+  animation: gpicker-in 460ms var(--ease-out) both;
+}
+
+/* The finished design arrives in one piece, with a gentle fade. */
+.gpicker-render {
+  animation: design-in 360ms var(--ease-out) both;
+}
+
+@keyframes design-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes gpicker-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Each generated element materialises in turn. */
+.gpicker-render
+  :is(
+    .openui-chip-item,
+    .openui-option-cards__item,
+    .seg-item,
+    .travel-cal,
+    .travel-map-wrap,
+    .stepper,
+    .rating-item,
+    .swatch
+  ) {
+  animation: materialize 520ms var(--ease-out) both;
+}
+
+.gpicker-render
+  :is(
+    .openui-chip-item,
+    .openui-option-cards__item,
+    .seg-item,
+    .stepper,
+    .rating-item,
+    .swatch
+  ):nth-child(2) {
+  animation-delay: 40ms;
+}
+.gpicker-render
+  :is(
+    .openui-chip-item,
+    .openui-option-cards__item,
+    .seg-item,
+    .stepper,
+    .rating-item,
+    .swatch
+  ):nth-child(3) {
+  animation-delay: 80ms;
+}
+.gpicker-render
+  :is(
+    .openui-chip-item,
+    .openui-option-cards__item,
+    .seg-item,
+    .stepper,
+    .rating-item,
+    .swatch
+  ):nth-child(4) {
+  animation-delay: 120ms;
+}
+.gpicker-render
+  :is(
+    .openui-chip-item,
+    .openui-option-cards__item,
+    .seg-item,
+    .stepper,
+    .rating-item,
+    .swatch
+  ):nth-child(5) {
+  animation-delay: 160ms;
+}
+.gpicker-render
+  :is(
+    .openui-chip-item,
+    .openui-option-cards__item,
+    .seg-item,
+    .stepper,
+    .rating-item,
+    .swatch
+  ):nth-child(n + 6) {
+  animation-delay: 200ms;
+}
+
+@keyframes materialize {
+  from {
+    opacity: 0;
+  }
+}
+
+.gpicker-foot,
+.picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 28px;
+  margin-top: 12px;
+}
+
+.gpicker-done,
+.picker-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px 8px 13px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  background: var(--text);
+  cursor: pointer;
+  animation: rise 300ms var(--ease-out) both;
+}
+
+.gpicker-done:active,
+.picker-done:active {
+  transform: scale(0.96);
+}
+
+.gpicker-done span {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- richer inputs (src/components/picker/rich.tsx) ---------- */
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.stepper:last-child {
+  border-bottom: 0;
+}
+
+.stepper-label {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.stepper-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stepper-controls button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #222;
+  background: #fff;
+  border: 1px solid #b0b0b0;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.stepper-controls button:hover:not(:disabled) {
+  border-color: #222;
+}
+
+.stepper-controls button:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.stepper-controls button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.stepper-value {
+  min-width: 24px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  animation: count-pop 260ms var(--spring);
+}
+
+@keyframes count-pop {
+  from {
+    transform: scale(0.7);
+    opacity: 0.4;
+  }
+}
+
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rating-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.rating-item:hover {
+  border-color: #222;
+}
+
+.rating-item.is-active {
+  border-color: #222;
+  box-shadow: inset 0 0 0 1px #222;
+}
+
+.rating-stars {
+  display: flex;
+  gap: 2px;
+  color: #d0d0d0;
+}
+
+.rating-stars .is-on {
+  color: #222;
+  fill: #222;
+}
+
+.rating-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.swatch-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms var(--spring);
+}
+
+.swatch:hover .swatch-dot {
+  transform: scale(1.06);
+}
+
+.swatch.is-active .swatch-dot {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.14),
+    0 0 0 2px #fff,
+    0 0 0 4px #222;
+}
+
+.swatch-label {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.swatch.is-active .swatch-label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.provenance {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: auto;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-3);
+}
+
+.provenance.is-live {
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.gskeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gskeleton-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gskeleton-head i,
+.gskeleton-head b {
+  display: block;
+  height: 20px;
+  border-radius: 6px;
+  background: linear-gradient(100deg, #f3f3f3 30%, #e6e6e6 50%, #f3f3f3 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.gskeleton-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+.gskeleton-head i {
+  width: 20px;
+  border-radius: 50%;
+}
+
+.gskeleton-head b {
+  width: 40%;
+}
+
+.gskeleton-items,
+.skeleton {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.gskeleton span,
+.skeleton span {
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(100deg, #f3f3f3 30%, #e6e6e6 50%, #f3f3f3 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.gskeleton.is-paused :is(span, i, b),
+.skeleton.is-paused span {
+  animation: none;
+  opacity: 0.5;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -300% 0;
+  }
+}
+
+.picker-render--ogui[style*="--ogui-height"] > div {
+  height: var(--ogui-height) !important;
+  transition: height 0.2s ease;
+}
+
+.pick-image-pending {
+  display: block;
+  width: 64px;
+  height: 44px;
+  border-radius: 8px;
+  background: #f1f1f1;
+}
+
+/* Flat, white controls (overrides apple.css glass). */
+.app .openui-card-card,
+.app .openui-option-card {
+  background: #fff !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+.app .openui-option-card:hover {
+  transform: none;
+  border-color: #222 !important;
+}
+
+.app .openui-option-card--selected {
+  border-color: #222 !important;
+  box-shadow: inset 0 0 0 1px #222 !important;
+}
+
+.app .openui-chip-item {
+  background: #fff !important;
+  border: 1px solid var(--line-strong) !important;
+  box-shadow: none;
+}
+
+.app .openui-chip-item:hover {
+  transform: none;
+  border-color: #222 !important;
+}
+
+.app .openui-chip-item--selected {
+  background: #222 !important;
+  border-color: #222 !important;
+  box-shadow: none;
+}
+
+.app .travel-map {
+  height: clamp(220px, 34vh, 300px);
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+.app .travel-map-selection {
+  color: var(--text-2);
+}
+
+/* The calendar sits flat in the panel, not as a card inside a card. */
+.app .travel-cal {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  font-family: inherit;
+}
+
+.app .travel-cal-day--today > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- phone ---------- */
+
+@media (max-width: 767px) {
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: min(300px, 84vw);
+    margin-left: 0 !important;
+    transform: translateX(-100%);
+    transition: transform 320ms var(--ease);
+  }
+
+  .app--nav .sidebar {
+    transform: none;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.2);
+  }
+
+  .app--nav .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgba(0, 0, 0, 0.2);
+  }
+
+  .topbar-menu {
+    display: grid;
+  }
+
+  .topbar-open {
+    display: none;
+  }
+
+  .chat-greeting {
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .chat-dock {
+    padding: 0 8px;
+  }
+
+  .composer-row {
+    padding-left: 16px;
+  }
+
+  .apanel {
+    padding: 14px 14px 12px;
+  }
+
+  .gpicker-foot {
+    flex-wrap: wrap;
+  }
+
+  .prow-drawer-inner > * {
+    padding-left: 4px;
+  }
+
+  .bubble {
+    max-width: 85%;
+  }
+}
+
+/* A row whose parameter never had a picker has no generated icon: keep the column, show nothing. */
+.prow .glyph-placeholder,
+.turn-summary .glyph-placeholder {
+  visibility: hidden;
+}
+
+/* AIA options carry no descriptions, so a checkbox or switch description could only repeat the
+   label or be made up: show the label alone. */
+.app :is(.openui-checkbox-item-description, .openui-switch-item-description) {
+  display: none;
+}
+
+/* Option icons are all or nothing: a group where some option has none (marked by the picker) shows
+   none. */
+.app
+  .gpicker-render
+  .is-mixed-icons
+  :is(.openui-chip-item__icon, .openui-option-card__top--icon) {
+  display: none;
+}
+
+/* A picker being designed: its name, a soft placeholder icon, and a row of option tiles easing in
+   and shimmering where the design will land. */
+.pick-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pick-loading .pick-title {
+  color: var(--text);
+}
+
+.pick-loading-glyph {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 6px;
+}
+
+.pick-loading-line {
+  display: block;
+  width: 140px;
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 5px;
+}
+
+.pick-loading-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pick-loading-options span {
+  height: 72px;
+  border-radius: 16px;
+  animation:
+    loading-in 500ms var(--ease-out) both,
+    loading-sheen 1.8s ease-in-out infinite;
+}
+
+.pick-loading-glyph,
+.pick-loading-line,
+.pick-loading-options span,
+.answer-loading-sheet i {
+  background: linear-gradient(100deg, #f3f3f4 20%, #e9e9eb 40%, #f3f3f4 60%);
+  background-size: 250% 100%;
+}
+
+@keyframes loading-sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+@keyframes loading-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+@media (max-width: 520px) {
+  .pick-loading-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* An answer on its way: a quiet status line over the outline of a results screen. */
+.answer-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.answer-loading-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.answer-loading-status span {
+  color: transparent;
+  background: linear-gradient(
+    90deg,
+    var(--text-3) 0%,
+    var(--text-3) 35%,
+    var(--text) 50%,
+    var(--text-3) 65%,
+    var(--text-3) 100%
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation:
+    text-shimmer 1.6s linear infinite,
+    rise 400ms var(--ease-out) both;
+}
+
+.answer-loading-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.answer-loading-sheet i {
+  display: block;
+  border-radius: 8px;
+}
+
+.answer-loading-sheet > *,
+.answer-loading-sheet .al-card {
+  animation: loading-in 600ms var(--ease-out) both;
+}
+
+.answer-loading-sheet > :nth-child(2) {
+  animation-delay: 80ms;
+}
+
+.answer-loading-sheet > :nth-child(3) {
+  animation-delay: 160ms;
+}
+
+.answer-loading-sheet > :nth-child(4) {
+  animation-delay: 260ms;
+}
+
+.answer-loading-sheet > :nth-child(5) {
+  animation-delay: 380ms;
+}
+
+/* Shimmer everywhere; the pieces that ease in do both. */
+.pick-loading-glyph,
+.pick-loading-line,
+.answer-loading-sheet i {
+  animation: loading-sheen 1.8s ease-in-out infinite;
+}
+
+.answer-loading-sheet > i {
+  animation:
+    loading-in 600ms var(--ease-out) both,
+    loading-sheen 1.8s ease-in-out infinite;
+}
+
+.answer-loading-sheet > i:nth-child(2) {
+  animation-delay: 80ms, 0ms;
+}
+
+.al-title {
+  width: 55%;
+  height: 22px;
+}
+
+.al-subtitle {
+  width: 35%;
+  height: 12px;
+}
+
+.al-chips {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.al-chips i {
+  width: 88px;
+  height: 30px;
+  border-radius: 999px !important;
+}
+
+.al-card {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+}
+
+.al-thumb {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 14px !important;
+}
+
+.al-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.al-lines > i:first-child {
+  width: 45%;
+  height: 14px;
+}
+
+.al-lines > i:nth-child(2) {
+  width: 70%;
+  height: 10px;
+}
+
+.al-slots {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.al-slots i {
+  width: 64px;
+  height: 34px;
+  border-radius: 10px !important;
+}
+
+/* Picture tiles (IconTiles): big tappable squares, the option's picture above its label. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 104px;
+  padding: 14px 10px;
+  border-radius: 16px;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms var(--spring),
+    background 160ms ease;
+}
+
+.tile:hover:not(:disabled) {
+  border-color: #222;
+  transform: translateY(-1px);
+}
+
+.tile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.tile.is-active {
+  border-color: #222;
+  box-shadow: inset 0 0 0 1px #222;
+  background: #f7f7f7;
+}
+
+.tile-art {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.tile-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+}
+
+.gpicker-render .tile {
+  animation: materialize 520ms var(--ease-out) both;
+}
+
+.gpicker-render .tile:nth-child(2) {
+  animation-delay: 40ms;
+}
+.gpicker-render .tile:nth-child(3) {
+  animation-delay: 80ms;
+}
+.gpicker-render .tile:nth-child(4) {
+  animation-delay: 120ms;
+}
+.gpicker-render .tile:nth-child(n + 5) {
+  animation-delay: 160ms;
+}
+
+/* Tiles without icons: shorter, the label carries the tile. */
+.tiles--text .tile {
+  min-height: 64px;
+}
+
+.tiles--text .tile-label {
+  font-size: 15px;
+}
+
+/* ---------- playful inputs (src/components/picker/playful.tsx) ---------- */
+
+/* Time scrubber: a rail with a snap point per time and a handle you drag. */
+.scrubber {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 4px 0;
+  user-select: none;
+}
+
+.scrubber-readout {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  animation: count-pop 240ms var(--spring);
+}
+
+.scrubber-track {
+  position: relative;
+  height: 52px;
+  margin: 0 14px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.scrubber-track.is-dragging {
+  cursor: grabbing;
+}
+
+.scrubber-rail {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: #ececec;
+}
+
+.scrubber-tick {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+
+.scrubber-tick i {
+  width: 2px;
+  height: 28px;
+  border-radius: 1px;
+  background: #cfcfcf;
+  transition: background 160ms ease;
+}
+
+.scrubber-tick small {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text-3);
+  transition: color 160ms ease;
+}
+
+.scrubber-tick.is-on i {
+  background: var(--text);
+}
+
+.scrubber-tick.is-on small {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.scrubber-thumb {
+  position: absolute;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1.5px var(--text),
+    0 4px 10px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+  transition: left 180ms var(--spring);
+  pointer-events: none;
+}
+
+.scrubber-track.is-dragging .scrubber-thumb {
+  transform: translateX(-50%) scale(1.12);
+}
+
+/* Day strip: the coming days as a swipeable row. */
+.daystrip {
+  display: flex;
+  gap: 8px;
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.daystrip::-webkit-scrollbar {
+  display: none;
+}
+
+.daystrip-preset,
+.daystrip-day {
+  flex: none;
+  scroll-snap-align: start;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease,
+    transform 140ms var(--spring);
+}
+
+.daystrip-preset {
+  align-self: stretch;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.daystrip-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 58px;
+  padding: 8px 0;
+  border-radius: 16px;
+  line-height: 1.2;
+}
+
+.daystrip-day small {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.daystrip-day b {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.daystrip-preset:hover,
+.daystrip-day:hover {
+  border-color: #222;
+}
+
+.daystrip-preset:active,
+.daystrip-day:active {
+  transform: scale(0.95);
+}
+
+.daystrip .is-on {
+  color: #fff;
+  background: #222;
+  border-color: #222;
+}
+
+.daystrip .is-on small {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* Level picker: a symbol repeated up to the level. */
+.level {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.level-row {
+  display: flex;
+  gap: 4px;
+}
+
+.level-step {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  color: #c8c8c8;
+  background: #f6f6f6;
+  cursor: pointer;
+  filter: grayscale(1);
+  opacity: 0.55;
+  transition:
+    color 140ms ease,
+    background 140ms ease,
+    filter 140ms ease,
+    opacity 140ms ease,
+    transform 160ms var(--spring);
+}
+
+.level-step.is-on {
+  color: var(--text);
+  background: #ececec;
+  filter: none;
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.level-step:disabled {
+  cursor: default;
+}
+
+.level-label {
+  min-height: 20px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.tile--surprise {
+  background: #fff;
+  border: 1px dashed #bdbdbd;
+}
+
+.gpicker-render :is(.daystrip-day, .level-step) {
+  animation: materialize 520ms var(--ease-out) both;
+}
+
+/* Priority chips: nice to have (outlined) or must have (filled). */
+.priority {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.priority-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.priority-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 140ms var(--spring);
+}
+
+.priority-chip:active {
+  transform: scale(0.95);
+}
+
+.priority-chip.is-nice {
+  border-color: #222;
+  box-shadow: inset 0 0 0 1px #222;
+}
+
+.priority-chip.is-must {
+  color: #fff;
+  background: #222;
+  border-color: #222;
+}
+
+.priority-hint {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* Counters that draw a figure per unit. */
+.stepper-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stepper-figures {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-2);
+}
+
+.stepper-figure {
+  display: inline-grid;
+  animation: count-pop 260ms var(--spring) both;
+}
+
+.stepper-figures small {
+  margin-left: 4px;
+  font-size: 12px;
+}
+
+/* ---------- before / after ---------- */
+
+/* OpenUI only ↔ With AI Autocomplete, centered in the top bar. */
+.topbar {
+  position: relative;
+}
+
+.mode-toggle {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fill);
+  transform: translateX(-50%);
+}
+
+.mode-toggle-item {
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-2);
+  white-space: nowrap;
+  transition:
+    background-color 180ms var(--ease),
+    color 180ms var(--ease),
+    box-shadow 180ms var(--ease);
+}
+
+.mode-toggle-item:hover {
+  color: var(--text);
+}
+
+.mode-toggle-item.is-active {
+  color: var(--text);
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+
+/* The note under the box carries the clock and message count. */
+.composer-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.chat-stats {
+  display: inline-flex;
+  gap: 10px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-stats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The follow-up box: a plain textarea in the composer's place. */
+.composer-input--plain {
+  display: block;
+  height: 38px;
+  border: 0;
+  background: transparent;
+  resize: none;
+  font: inherit;
+  font-size: 16px;
+}
+
+.composer-input--plain::placeholder {
+  color: var(--text-3);
+}
+
+/* Answered turns (both sides): bubbles and OpenUI's stock chat components. */
+.answer-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.answer-thread > .turn {
+  margin-bottom: 0;
+}
+
+.answer-render {
+  animation: gpicker-in 460ms var(--ease-out) both;
+}
+
+.answer-error {
+  color: #b4540a;
+  font-size: 14px;
+}
+
+@media (max-width: 767px) {
+  .mode-toggle {
+    position: static;
+    margin: 0 auto;
+    transform: none;
+  }
+
+  .mode-toggle-item {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}
+
+/* ---------- generated answers (OpenUI's stock chat components, both sides) ---------- */
+
+/* An answer reads as the assistant's message, not a boxed card: the outermost card loses its
+   frame (the picker rule above gives every card a border and no padding). */
+.app .answer-render .openui-card-card:not(.openui-card-card .openui-card-card) {
+  gap: 24px;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.app .answer-render .openui-header {
+  gap: 4px;
+}
+
+.app .answer-render .openui-header-top-left {
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+}
+
+.app .answer-render .openui-header-bottom {
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.app .answer-render .openui-text-content {
+  margin-top: 8px;
+  line-height: 1.6;
+}
+
+/* Cards (every card type in the chat library): white, a hairline and a soft shadow that lifts on
+   hover. */
+.app .answer-render .openui-composite-card,
+.app .answer-render .openui-overview-card,
+.app .answer-render .openui-value-card,
+.app .answer-render .openui-context-card,
+.app .answer-render .openui-visual-first-card,
+.app .answer-render .openui-accordion-card,
+.app .answer-render .openui-card-card .openui-card-card {
+  padding: 16px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 20px !important;
+  background: #fff !important;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 4px 14px -6px rgba(0, 0, 0, 0.06) !important;
+  transition:
+    box-shadow 220ms var(--ease),
+    transform 220ms var(--ease);
+}
+
+.app .answer-render .openui-overview-card--clickable:hover,
+.app .answer-render .openui-composite-card:hover,
+.app .answer-render .openui-visual-first-card:hover {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.05),
+    0 10px 28px -10px rgba(0, 0, 0, 0.14) !important;
+}
+
+.app .answer-render .openui-overview-card--clickable:hover {
+  transform: translateY(-1px);
+}
+
+/* Buttons: flat capsules, no lit gradient. */
+.app .answer-render .openui-button-base {
+  justify-content: center;
+  min-height: 36px;
+  padding-inline: 18px !important;
+  font-weight: 500;
+  box-shadow: none !important;
+}
+
+.app .answer-render .openui-button-base-primary {
+  border-color: transparent !important;
+  background: #0d0d0d !important;
+  color: #fff !important;
+}
+
+.app .answer-render .openui-button-base-primary:hover {
+  background: #2b2b2b !important;
+  filter: none;
+}
+
+.app .answer-render .openui-button-base-secondary,
+.app .answer-render .openui-button-base-tertiary {
+  border: 1px solid var(--line-strong) !important;
+  background: #fff !important;
+}
+
+.app .answer-render .openui-button-base-secondary:hover,
+.app .answer-render .openui-button-base-tertiary:hover {
+  background: var(--hover) !important;
+}
+
+/* Sections: room to breathe and quieter dividers. */
+.app .answer-render .openui-section-v2 {
+  padding-top: 4px;
+  border-color: var(--line) !important;
+}
+
+/* Tables: a rounded frame, quiet column labels. */
+.app .answer-render .openui-table {
+  overflow: hidden;
+  border: 1px solid var(--line) !important;
+  border-radius: 16px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+
+.app .answer-render .openui-table th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+  background: #fafafa;
+}
+
+.app .answer-render .openui-table tr:nth-child(even) td {
+  background: transparent;
+}
+
+.app .answer-render .openui-table tbody tr:hover td {
+  background: #fafafa;
+}
+
+/* Follow-ups: tappable rows with an arrow, not ruled lines. */
+.app .answer-render .openui-follow-up-block {
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.app .answer-render .openui-follow-up-block__header {
+  padding: 4px 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-3);
+  border: 0 !important;
+}
+
+.app .answer-render .openui-follow-up-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px !important;
+  border: 0 !important;
+  border-radius: 12px;
+  text-align: left;
+  transition: background-color 160ms var(--ease);
+}
+
+.app .answer-render .openui-follow-up-item::before {
+  content: "→";
+  color: var(--text-3);
+}
+
+.app .answer-render .openui-follow-up-item:hover {
+  background: var(--hover);
+}
+
+/* The answer gallery (/gallery, a dev tool). */
+.app.app--gallery,
+.app--gallery .main,
+.app--gallery .chat-scroll {
+  display: block;
+  height: auto;
+  overflow: visible;
+}
+
+.gallery-label {
+  margin: 24px 0 -8px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* ---------- generated answers: rhythm and type ---------- */
+
+/* One type scale: card titles 15, body 14, details 13, labels 14, hints 12.5. Sections 28 apart. */
+.app .answer-render .openui-card-card:not(.openui-card-card .openui-card-card) {
+  gap: 28px;
+}
+
+.app .answer-render .openui-text-content {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+/* Card grids: even gutters. */
+.app .answer-render [class*="-card-block__grid"],
+.app .answer-render [class*="-card-block__row"] {
+  gap: 12px !important;
+}
+
+/* Inside a card: header, body and actions on one 12px rhythm. */
+.app .answer-render .openui-composite-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px !important;
+}
+
+.app .answer-render .openui-composite-card__header,
+.app .answer-render .openui-composite-card__body {
+  gap: 10px !important;
+}
+
+.app .answer-render .openui-composite-card__header .openui-text-block__primary {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.app
+  .answer-render
+  .openui-composite-card__header
+  .openui-text-block__secondary {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+
+.app .answer-render .openui-composite-card__body .openui-text-block {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Detail rows (label · value): compact, hairline between rows only. */
+.app .answer-render .openui-entity-list {
+  margin: 2px 0;
+}
+
+.app .answer-render .openui-entity-list__row {
+  padding: 8px 0 !important;
+  font-size: 13.5px;
+  border-color: var(--line) !important;
+}
+
+.app .answer-render .openui-entity-list__row:first-child {
+  border-top: 0 !important;
+}
+
+.app .answer-render [class*="entity-list__cell-left"] {
+  color: var(--text-2);
+}
+
+/* Tags: small, round, quiet. */
+.app .answer-render .openui-tag-block {
+  gap: 6px !important;
+}
+
+.app .answer-render .openui-tag {
+  padding: 3px 9px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  line-height: 16px;
+  color: var(--text-2) !important;
+  background: #f2f2f2 !important;
+}
+
+/* Icon tiles in card headers: a soft square. */
+.app .answer-render .openui-icon-tag--neutral {
+  border-radius: 12px !important;
+  background: #f4f4f4 !important;
+}
+
+/* A form reads as one "refine" module: a soft panel with even field spacing. */
+.app .answer-render :has(> .openui-form-control) {
+  gap: 20px !important;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fafafa;
+}
+
+.app .answer-render .openui-form-control {
+  gap: 8px !important;
+}
+
+.app .answer-render .openui-label {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+}
+
+.app .answer-render .openui-hint {
+  margin-top: -2px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.app .answer-render .openui-chips {
+  gap: 6px !important;
+}
+
+.app .answer-render .openui-chip-item {
+  min-height: 32px;
+  padding: 0 12px !important;
+  font-size: 14px !important;
+  background: #fff !important;
+}
+
+.app .answer-render .openui-chip-item--selected {
+  border-color: #0d0d0d !important;
+  color: #fff !important;
+  background: #0d0d0d !important;
+}
+
+.app .answer-render :has(> .openui-form-control) .openui-option-card {
+  padding: 12px 14px !important;
+}
+
+/* Section headings inside an answer. */
+.app .answer-render .openui-section-v2 {
+  padding-top: 0;
+}
+
+.app .answer-render .openui-inline-header {
+  gap: 2px;
+}
+
+.app .answer-render .openui-inline-header:not(:first-child) {
+  margin-top: 20px;
+}
+
+.app .answer-render .openui-inline-header > :first-child {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.app .answer-render .openui-inline-header-description {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  font-variation-settings: var(--openui-font-variation-regular) !important;
+  color: var(--text-2);
+}
+
+/* A heading after other content starts a new section. */
+.app .answer-render .openui-header:not(:first-child) {
+  margin-top: 12px;
+}
+
+/* Fields and option cards on the same 14px scale as chips. */
+.app .answer-render [class*="select-trigger"],
+.app .answer-render .openui-input,
+.app .answer-render .openui-textarea,
+.app .answer-render input,
+.app .answer-render textarea {
+  min-height: 40px;
+  border-radius: 12px !important;
+  font-size: 14px !important;
+  background: #fff !important;
+}
+
+.app .answer-render :has(> .openui-form-control) .openui-option-card {
+  font-size: 14px;
+}
+
+.app
+  .answer-render
+  :has(> .openui-form-control)
+  .openui-option-card
+  :is(b, strong, [class*="title"]) {
+  font-size: 14px !important;
+  font-weight: 600;
+}
+
+.app
+  .answer-render
+  :has(> .openui-form-control)
+  .openui-option-card
+  [class*="description"],
+.app
+  .answer-render
+  :has(> .openui-form-control)
+  .openui-option-card
+  [class*="subtitle"] {
+  font-size: 12.5px !important;
+}
+
+.app .answer-render .openui-button-base {
+  font-size: 14px !important;
+}
+
+.app
+  .answer-render
+  .openui-composite-card__body
+  .openui-text-block--text-subtext
+  .openui-text-block__secondary {
+  margin-top: 2px;
+}
+
+/* The page sets the font's weight axis for body text (globals.css), which outranks font-weight on
+   variable fonts; set the axis wherever a weight is set. */
+.app .answer-render .openui-header-top-left,
+.app .answer-render .openui-composite-card__header .openui-text-block__primary,
+.app .answer-render .openui-inline-header > :first-child,
+.app
+  .answer-render
+  :has(> .openui-form-control)
+  .openui-option-card
+  :is(b, strong, [class*="title"]) {
+  font-variation-settings: "wght" 600;
+}
+
+.app .answer-render .openui-label,
+.app .answer-render .openui-button-base,
+.app .answer-render .openui-follow-up-block__header {
+  font-variation-settings: "wght" 520;
+}
+
+/* Context cards (a label over a statement): a calmer statement, label close above it. */
+.app .answer-render .openui-context-card__vertical {
+  gap: 10px !important;
+}
+
+.app .answer-render .openui-context-card__body-text {
+  font-size: 15px !important;
+  line-height: 21px;
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+}
+
+/* Options that no longer match what the user typed (the picker filters like the SDK's dropdown). */
+.gpicker-render .is-filtered-out {
+  display: none !important;
+}
+
+/* ---------- the look : ChatGPT's calm, centered chat with
+   Airbnb's warm, tactile cards. Neutral ink for every choice, one warm accent for the moment it is
+   ready to go, soft layered shadows, generous radii. ---------- */
+.app {
+  & {
+    --ink: #222222;
+    --ink-2: #6a6a6a;
+    --ink-3: #929292;
+    --rule: #ebebeb;
+    --edge: #dddddd;
+    --wash: #f7f7f7;
+    --brand: #ff385c;
+    --brand-deep: #d70466;
+    --lift: 0 6px 16px rgba(0, 0, 0, 0.12);
+    --float: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(0, 0, 0, 0.08);
+    --float-strong:
+      0 1px 2px rgba(0, 0, 0, 0.05), 0 14px 40px rgba(0, 0, 0, 0.12);
+    --text: var(--ink);
+    --text-2: var(--ink-2);
+    --text-3: var(--ink-3);
+    --line: var(--rule);
+    --line-strong: var(--edge);
+    --pill: #f0f0f0;
+    --hover: rgba(0, 0, 0, 0.04);
+  }
+
+  /* The theme pins every weight to one "wght" axis value, which flattens titles to body weight in
+	   the system font: let font-weight speak. */
+  &,
+  & * {
+    font-variation-settings: normal !important;
+  }
+
+  /* Top bar: the product. */
+  .topbar {
+    height: 60px;
+    padding: 0 16px 0 14px;
+  }
+
+  .switcher-btn {
+    padding: 6px 8px;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .topbar-new {
+    border-radius: 50%;
+    color: var(--ink);
+  }
+
+  /* The start: a big, friendly question over the box. */
+  .chat--empty {
+    padding-bottom: 14vh;
+  }
+
+  .chat-greeting {
+    margin-bottom: 26px;
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 40px;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+
+  .composer-note {
+    padding: 10px 0 14px;
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+
+  /* The box: one floating card, like Airbnb's search bar. */
+  .composer {
+    border-radius: 30px;
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.06),
+      var(--float);
+    transition: box-shadow 260ms ease;
+  }
+
+  .composer:focus-within,
+  .composer:hover {
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.08),
+      var(--float-strong);
+  }
+
+  .composer-panel,
+  .composer--panel-below .composer-panel {
+    border-color: var(--rule);
+  }
+
+  .composer-row {
+    min-height: 64px;
+    padding: 12px 12px 12px 22px;
+  }
+
+  .composer-input {
+    font-size: 16.5px;
+    line-height: 34px;
+  }
+
+  .composer-input[data-aia-empty="true"]::before {
+    color: var(--ink-3);
+  }
+
+  .composer-send {
+    width: 40px;
+    height: 40px;
+  }
+
+  .composer-send:disabled {
+    color: #fff;
+    background: #e4e4e4;
+  }
+
+  /* Ready to send: the one warm moment, Airbnb's search-button gradient. */
+  .composer-send.is-ready:not(:disabled) {
+    background: linear-gradient(
+      to right,
+      var(--brand) 0%,
+      #e61e4d 50%,
+      var(--brand-deep) 100%
+    );
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--brand) 38%, transparent);
+  }
+
+  /* Chips in the box: soft grey capsules, a touch rounder. */
+  .composer-input strong[data-seg] {
+    border-radius: 8px;
+  }
+
+  /* ---------- a picker ---------- */
+
+  .apanel {
+    padding: 20px 22px 16px;
+  }
+
+  .pick-head {
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .pick-head > .glyph {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--wash);
+  }
+
+  .pick-title {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 22px;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .pick-question {
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+
+  .pick-loading-glyph {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--wash);
+  }
+
+  .gpicker-foot {
+    margin-top: 16px;
+  }
+
+  .provenance {
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+
+  .provenance svg {
+    color: var(--brand);
+  }
+
+  .gpicker-done {
+    padding: 10px 18px 10px 15px;
+    font-size: 15px;
+    font-weight: 600;
+    background: var(--ink);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    transition:
+      transform 160ms var(--spring),
+      box-shadow 200ms ease;
+  }
+
+  .gpicker-done:hover {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  }
+
+  .apanel-thinking {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  /* Tiles: Airbnb's category cards. Hover lifts on a shadow, the choice gets a firm ink outline. */
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 12px;
+  }
+
+  .tile {
+    gap: 12px;
+    min-height: 112px;
+    padding: 16px 12px;
+    border-radius: 18px;
+    border-color: var(--edge);
+    transition:
+      border-color 200ms ease,
+      box-shadow 240ms ease,
+      transform 240ms var(--spring),
+      background 200ms ease;
+  }
+
+  .tile:hover:not(:disabled) {
+    border-color: transparent;
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.04),
+      var(--lift);
+    transform: translateY(-2px);
+  }
+
+  .tile.is-active {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+    background: var(--wash);
+    transform: none;
+  }
+
+  .tile-art {
+    width: 36px;
+    height: 36px;
+  }
+
+  .tile-art svg {
+    width: 28px;
+    height: 28px;
+    stroke-width: 1.5;
+  }
+
+  .tile-label {
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .tile--surprise {
+    border-style: dashed;
+    border-color: #c4c4c4;
+  }
+
+  /* Chips: roomy capsules. */
+  .openui-chip-item,
+  .priority-chip {
+    min-height: 40px;
+    padding-inline: 16px;
+    font-size: 14.5px;
+    transition:
+      border-color 180ms ease,
+      background 180ms ease,
+      color 180ms ease,
+      box-shadow 220ms ease,
+      transform 180ms var(--spring);
+  }
+
+  .openui-chip-item:hover,
+  .priority-chip:hover {
+    border-color: var(--ink) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  .openui-chip-item--selected,
+  .priority-chip.is-must {
+    background: var(--ink) !important;
+    border-color: var(--ink) !important;
+  }
+
+  .priority-chip.is-nice {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+    background: var(--wash);
+  }
+
+  .priority-hint {
+    font-size: 12.5px;
+  }
+
+  /* Option cards (OpenUI's own) and the restaurant list: the same card language. */
+  .openui-option-card {
+    min-height: 60px;
+    padding: 16px 18px !important;
+    border-color: var(--edge) !important;
+    border-radius: 16px !important;
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition:
+      border-color 200ms ease,
+      box-shadow 240ms ease !important;
+  }
+
+  .openui-option-card:hover {
+    border-color: transparent !important;
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.04),
+      var(--lift) !important;
+  }
+
+  .openui-option-card--selected {
+    border-color: var(--ink) !important;
+    box-shadow: inset 0 0 0 1px var(--ink) !important;
+  }
+
+  /* Day strip: quick presets, then each coming day as a little calendar card, one shape for both. */
+  .daystrip {
+    gap: 10px;
+    padding: 4px 2px 8px;
+  }
+
+  .daystrip-preset {
+    padding: 0 16px;
+    border-radius: 16px;
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+
+  .daystrip-day {
+    width: 62px;
+    padding: 9px 0 8px;
+    gap: 1px;
+    border-radius: 16px;
+  }
+
+  .daystrip-day small {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .daystrip-day b {
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+
+  .daystrip-preset:hover,
+  .daystrip-day:hover {
+    border-color: var(--ink);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  .daystrip .is-on {
+    background: var(--ink);
+    border-color: var(--ink);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
+
+  /* Counter: Airbnb's guest picker. */
+  .stepper {
+    padding: 14px 2px;
+  }
+
+  .stepper-label {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .stepper-controls button {
+    width: 34px;
+    height: 34px;
+    border-color: #b0b0b0;
+  }
+
+  .stepper-value {
+    font-size: 17px;
+    font-weight: 500;
+  }
+
+  /* Time scrubber: a big readout, a calm rail. */
+  .scrubber-readout {
+    font-size: 28px;
+    letter-spacing: -0.03em;
+  }
+
+  .scrubber-rail {
+    background: var(--rule);
+  }
+
+  .scrubber-tick i {
+    background: #d6d6d6;
+  }
+
+  .scrubber-thumb {
+    width: 28px;
+    height: 28px;
+    top: 0;
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.08),
+      0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Level ($ – $$$$): one segmented row of cards that fill up to the level. */
+  .level {
+    gap: 10px;
+  }
+
+  .level-row {
+    gap: 8px;
+  }
+
+  .level-step {
+    width: 56px;
+    height: 52px;
+    border-radius: 14px;
+    font-size: 20px;
+    color: #8a8a8a;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--edge);
+    filter: none;
+    opacity: 1;
+  }
+
+  .level-step.is-on {
+    color: var(--ink);
+    background: var(--wash);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+    transform: translateY(-2px);
+  }
+
+  .level-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+
+  /* Map: a rounded window with a soft edge. */
+  .travel-map {
+    border-radius: 18px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  }
+
+  /* ---------- what was understood: one Airbnb-style details card ---------- */
+
+  .params {
+    overflow: hidden;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow:
+      0 0 0 1px var(--edge),
+      0 2px 6px rgba(0, 0, 0, 0.03);
+  }
+
+  .prow,
+  .prow:first-child {
+    border-top: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .prow:last-child {
+    border-bottom: 0;
+  }
+
+  .prow-main {
+    gap: 14px;
+    padding: 14px 20px 14px 16px;
+  }
+
+  .prow-main > .glyph {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--wash);
+  }
+
+  .prow-main > .glyph svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .prow-title {
+    font-size: 15px;
+    line-height: 20px;
+    color: var(--ink);
+  }
+
+  .prow-value {
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+
+  /* "Edit": an underlined text link, the way Airbnb edits a trip detail. */
+  .prow-toggle {
+    width: auto;
+    height: auto;
+    padding: 6px 8px;
+    margin-right: -8px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink);
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  .prow-toggle:hover {
+    background: var(--wash);
+  }
+
+  .prow.is-open {
+    background: #fcfcfc;
+  }
+
+  .prow-drawer-inner > * {
+    padding: 0 20px 20px 70px;
+  }
+
+  /* ---------- a sent request ---------- */
+
+  .bubble {
+    padding: 12px 20px;
+    border-radius: 24px;
+    font-size: 15.5px;
+    line-height: 24px;
+    background: #f2f2f2;
+  }
+
+  .thinking {
+    font-size: 15.5px;
+    font-weight: 600;
+  }
+
+  .turn-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    margin-top: 16px;
+    overflow: hidden;
+    border-radius: 20px;
+    box-shadow:
+      0 0 0 1px var(--edge),
+      var(--float);
+  }
+
+  .turn-summary li {
+    gap: 12px;
+    padding: 14px 18px;
+    font-size: 14.5px;
+    border-bottom: 1px solid var(--rule);
+    animation: row-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .turn-summary li:nth-child(odd) {
+    border-right: 1px solid var(--rule);
+  }
+
+  .turn-summary li:nth-last-child(-n + 2):nth-child(odd),
+  .turn-summary li:last-child {
+    border-bottom: 0;
+  }
+
+  .turn-summary li > .glyph {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--wash);
+  }
+
+  .turn-summary-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 19px;
+  }
+
+  .turn-summary-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+
+  .turn-summary-value {
+    font-weight: 600;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 767px) {
+    .chat-greeting {
+      font-size: 28px;
+      line-height: 34px;
+    }
+
+    .apanel {
+      padding: 16px 16px 14px;
+    }
+
+    .tiles {
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 10px;
+    }
+
+    .tile {
+      min-height: 100px;
+    }
+
+    .prow-drawer-inner > * {
+      padding: 0 16px 16px;
+    }
+
+    .turn-summary {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .turn-summary li:nth-child(odd) {
+      border-right: 0;
+    }
+
+    .turn-summary li:nth-last-child(-n + 2):nth-child(odd) {
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .turn-summary li:last-child:nth-child(odd) {
+      border-bottom: 0;
+    }
+
+    .composer-row {
+      padding-left: 16px;
+    }
+  }
+}
+
+/* ---------- typing and chips (the house typing-and-chip
+   motion spec) ---------- */
+
+/* The box's height follows its text over 340 ms, the text anchored to the bottom, so a new line
+   slides in from the top and pushes the picker above it up with it. */
+.composer-grow {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  align-self: center;
+  overflow: clip;
+  transition: height 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.composer-grow > .composer-input {
+  flex: none;
+  align-self: stretch;
+}
+
+/* A pick, typed into the box a letter at a time before it becomes a chip. */
+.typing-ghost .tg-ch {
+  animation: ch-in 140ms ease-out both;
+}
+
+.typing-ghost .tg-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 17px;
+  margin-left: 1px;
+  border-radius: 1px;
+  vertical-align: -3px;
+  background: var(--text);
+}
+
+/* The pick becomes a chip: its grey fades in and its icon grows in front of it. */
+.app .composer-input strong.magicx-aia-shimmer-sweep {
+  animation: chip-form 300ms ease both;
+}
+
+.composer-input
+  strong.magicx-aia-shimmer-sweep
+  .magicx-aia-segment-icon:not(.is-settled) {
+  animation:
+    icon-grow 380ms cubic-bezier(0.3, 1.5, 0.5, 1) both,
+    icon-width 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* The next question's option rows rise in one after another, 40 ms apart. */
+.swap-item
+  :is(.openui-chip-item, .rating-item, .daystrip-preset, .priority-chip) {
+  animation: row-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+}
+
+.swap-item
+  :is(
+    .openui-chip-item,
+    .rating-item,
+    .daystrip-preset,
+    .priority-chip
+  ):nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.swap-item
+  :is(
+    .openui-chip-item,
+    .rating-item,
+    .daystrip-preset,
+    .priority-chip
+  ):nth-child(3) {
+  animation-delay: 200ms;
+}
+
+.swap-item
+  :is(
+    .openui-chip-item,
+    .rating-item,
+    .daystrip-preset,
+    .priority-chip
+  ):nth-child(4) {
+  animation-delay: 240ms;
+}
+
+.swap-item
+  :is(
+    .openui-chip-item,
+    .rating-item,
+    .daystrip-preset,
+    .priority-chip
+  ):nth-child(5) {
+  animation-delay: 280ms;
+}
+
+.swap-item
+  :is(
+    .openui-chip-item,
+    .rating-item,
+    .daystrip-preset,
+    .priority-chip
+  ):nth-child(n + 6) {
+  animation-delay: 320ms;
+}
+
+/* Done: the last picker leaves, and the send button lights up. */
+.composer-panel.is-leaving {
+  pointer-events: none;
+  animation: panel-leave 300ms ease both;
+}
+
+.composer-send {
+  transition:
+    opacity 160ms ease,
+    transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 250ms ease,
+    box-shadow 300ms ease;
+}
+
+.composer-send.is-ready:not(:disabled) {
+  transform: scale(1.08);
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+
+@keyframes ch-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes chip-form {
+  from {
+    background-color: transparent;
+  }
+}
+
+@keyframes icon-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes icon-width {
+  from {
+    width: 0;
+    margin-right: 0;
+  }
+}
+
+@keyframes panel-leave {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+/* ---------- The standard for generative pickers (
+   2026-11-09): the text box is the only box on the page; options sit above it as one quiet list;
+   the moves are fades with very little blur. ---------- */
+.app {
+  /* ---------- minimal: the text box is the only box on the page ----------
+     The standard every picker follows : options sit apart from the box,
+     above it, 60% of its width, with no box, border or rule of their own; each option is one line
+     in a vertical list; what was already said is a quiet line you tap to change. */
+
+  .dock-stack {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 768px;
+  }
+
+  .dock-stack--panel-below .composer-panel-wrap {
+    order: 2;
+  }
+
+  /* As wide as the box, so the two-month calendar and the map fit side by side. */
+  .composer-panel-wrap {
+    width: calc(100% - 8px);
+    margin-left: 8px;
+  }
+
+  .composer-panel,
+  .dock-stack--panel-below .composer-panel {
+    max-height: min(58vh, 600px);
+    border: 0 !important;
+  }
+
+  .apanel {
+    padding: 0 0 14px;
+  }
+
+  .dock-stack--panel-below .apanel {
+    padding: 16px 0 0;
+  }
+
+  .composer.composer-row {
+    flex-direction: row;
+  }
+
+  /* The picker's title: one line, its icon in colour, no circle behind it. */
+  .pick-head {
+    gap: 8px;
+    margin-bottom: 6px;
+    padding-left: 10px;
+  }
+
+  .pick-head > .glyph {
+    width: auto;
+    height: auto;
+    background: none;
+  }
+
+  .pick-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 20px;
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+
+  .gpicker-foot:empty {
+    display: none;
+  }
+
+  /* The list: rows, one line each. No borders; a soft wash on hover, a firmer one when chosen. */
+  .olist {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    /* As wide as its longest option, and so is the Done button. */
+    width: fit-content;
+    min-width: min(180px, 100%);
+    max-width: 100%;
+    --olist-row: 44px;
+  }
+
+  /* Four rows at a time: a longer list scrolls inside, and fades out at the
+     bottom while there is more below. */
+  .olist-rows {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    max-height: calc(4 * var(--olist-row) + 3px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .olist-rows::-webkit-scrollbar {
+    display: none;
+  }
+
+  .olist-rows.has-more {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - 14px),
+      transparent
+    );
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  }
+
+  .olist-row {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    border-radius: 12px;
+    transition: background 140ms ease;
+    animation: row-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .olist-row:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .olist-row:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .olist-row:nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .olist-row:nth-child(5) {
+    animation-delay: 160ms;
+  }
+  .olist-row:nth-child(n + 6) {
+    animation-delay: 200ms;
+  }
+
+  .olist-row:hover {
+    background: var(--wash);
+  }
+
+  .olist-row.is-on {
+    background: #efefef;
+  }
+
+  .olist-main {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: 12px;
+    min-height: 44px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+
+  .olist-main:disabled {
+    cursor: default;
+  }
+
+  .olist-label {
+    flex: none;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .olist-row.is-on .olist-label {
+    font-weight: 600;
+  }
+
+  .olist-detail {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+
+  /* One square for every kind of option (an icon or a photo, 22px), so rows of any kind are the
+     same height and morph into each other instead of crossfading. */
+  .olist-photo {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+
+  /* After a send, every picker in the chat stays small. */
+  .apanel.is-compact {
+    padding-bottom: 8px;
+  }
+
+  .apanel.is-compact .olist {
+    --olist-row: 30px;
+  }
+
+  .apanel.is-compact .pick-root > .pick-head .pick-title,
+  .apanel.is-compact .pick-root > .pick-head .pick-skip {
+    font-size: 11px;
+  }
+
+  .apanel.is-compact .olist-detail {
+    font-size: 12px;
+  }
+
+  .apanel.is-compact .olist-main {
+    gap: 8px;
+    min-height: 30px;
+    padding: 3px 8px;
+    font-size: 13px;
+  }
+
+  .apanel.is-compact .olist-main svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .apanel.is-compact .olist-photo {
+    width: 18px;
+    height: 18px;
+  }
+
+  .apanel.is-compact .olist-check {
+    width: 16px;
+    height: 16px;
+  }
+
+  .apanel.is-compact .olist-submit {
+    min-height: 34px;
+    font-size: 13px;
+  }
+
+  .apanel.is-compact .dgrid {
+    max-width: 252px;
+  }
+
+  .apanel.is-compact .dgrid-header {
+    padding: 0 6px 2px;
+  }
+
+  .apanel.is-compact .dgrid-month {
+    font-size: 13px;
+  }
+
+  .apanel.is-compact .dgrid-weekday {
+    font-size: 10px;
+    line-height: 14px;
+  }
+
+  .apanel.is-compact .dgrid-cell {
+    height: 26px;
+    font-size: 12px;
+  }
+
+  .apanel.is-compact .dgrid-number {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+
+  .apanel.is-compact .twheel {
+    max-width: 240px;
+  }
+
+  /* Three 30px rows instead of four; the row height stays, the wheel's scrolling counts on it. */
+  .apanel.is-compact .twheel-wheels,
+  .apanel.is-compact .twheel-col {
+    height: 90px;
+  }
+
+  .apanel.is-compact .twheel-col {
+    padding-bottom: 60px;
+  }
+
+  .apanel.is-compact .twheel-item {
+    font-size: 14px;
+  }
+
+  /* Multi-select: a small, quiet checkbox on the left of each row. */
+  .olist-check {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    flex: none;
+    margin-left: 10px;
+    padding: 0;
+    color: transparent;
+    background: #fff;
+    border: 1.5px solid #c8c8c8;
+    border-radius: 5px;
+    cursor: pointer;
+    transition:
+      background 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+
+  .olist-check:hover {
+    border-color: var(--ink);
+  }
+
+  .olist-check.is-ticked {
+    color: #fff;
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+
+  .olist[data-multiple] .olist-main {
+    padding-left: 10px;
+  }
+
+  .olist-submit {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 10px;
+    font: inherit;
+    font-size: 15.5px;
+    font-weight: 600;
+    /* A light grey-blue, easy on the eyes as it fades in and out. */
+    color: #34486a;
+    background: #e4eaf3;
+    border: 0;
+    border-radius: 14px;
+    cursor: pointer;
+    animation: row-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transition: transform 160ms ease;
+  }
+
+  .olist-submit:active {
+    transform: scale(0.98);
+  }
+
+  .olist-submit:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  /* The time wheel (TimeWheel), one compact piece: hour / minute / AM-PM wheels whose middle row
+     is the time; tapping its hour or minutes turns them into two boxes to type into, in place.
+     No boxes or lines but one soft band. */
+  .twheel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 300px;
+  }
+
+  .twheel-wheels {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    height: 150px;
+    margin: 0;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 30%,
+      #000 70%,
+      transparent
+    );
+  }
+
+  .twheel-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 60px;
+    height: 30px;
+    background: var(--wash);
+    border-radius: 8px;
+    pointer-events: none;
+  }
+
+  .twheel-col {
+    position: relative;
+    height: 150px;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scroll-padding-top: 60px;
+    scrollbar-width: none;
+    padding: 60px 0;
+    box-sizing: border-box;
+    outline: none;
+  }
+
+  .twheel-col::-webkit-scrollbar {
+    display: none;
+  }
+
+  .twheel-item {
+    display: block;
+    width: 100%;
+    height: 30px;
+    font: inherit;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+    background: none;
+    border: 0;
+    scroll-snap-align: start;
+    cursor: pointer;
+    transition: color 140ms ease;
+  }
+
+  .twheel-item.is-on {
+    font-weight: 600;
+    color: var(--ink);
+    cursor: text;
+  }
+
+  /* The start's greeting: a faint gradient on the words, a small warm sun after them. */
+  .gu-greet {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 30px;
+    font-size: clamp(28px, 8vw, 38px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .gu-greet-text {
+    padding: 0.06em 0.02em;
+    color: transparent;
+    background-clip: text;
+    -webkit-background-clip: text;
+  }
+
+  .gu-greet-sun {
+    flex: none;
+    color: #e8a33d;
+    fill: rgba(245, 180, 70, 0.22);
+  }
+
+  .gu-greet-sun.is-moon {
+    color: #8a7fc4;
+    fill: rgba(138, 127, 196, 0.16);
+  }
+
+  /* Off-screen but focusable: the typed digits land here and show in the boxes below. */
+  .twheel-input {
+    position: absolute;
+    top: 60px;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    font-size: 16px;
+    border: 0;
+    pointer-events: none;
+  }
+
+  /* While typing, the middle row's hour and minutes are two boxes, right where the wheels show
+     them. */
+  .twheel-typing {
+    position: absolute;
+    top: 60px;
+    left: 0;
+    right: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    height: 30px;
+    pointer-events: none;
+  }
+
+  .twheel-box {
+    display: grid;
+    place-items: center;
+    margin: 2px 14px;
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+
+  .twheel-box.is-active {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  .twheel-box i {
+    font-style: normal;
+    color: var(--ink-3);
+  }
+
+  .twheel .olist-submit {
+    min-height: 40px;
+    margin-top: 0;
+    border-radius: 12px;
+    font-size: 14.5px;
+  }
+
+  /* "Type something else": a row that turns into a line to type on. */
+  .olist-other .olist-label {
+    color: var(--ink-3);
+  }
+
+  .olist-other.is-typing {
+    padding: 0 10px;
+    background: var(--wash);
+  }
+
+  .olist-input {
+    /* Takes the row's width without widening the list when the row starts taking typing. */
+    min-width: 100%;
+    width: 100%;
+    min-height: 44px;
+    font: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    outline: none;
+  }
+
+  /* The date: the SDK's month grid (its DateGrid), drawn light. */
+  .dgrid {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 320px;
+    padding: 4px 2px 4px;
+  }
+
+  .dgrid-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 6px 6px;
+  }
+
+  .dgrid-month {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--ink);
+  }
+
+  .dgrid-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--ink-2);
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    transition:
+      color 150ms ease-out,
+      background-color 150ms ease-out;
+  }
+
+  .dgrid-nav:hover {
+    color: var(--ink);
+    background: var(--wash);
+  }
+
+  .dgrid-weekdays,
+  .dgrid-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .dgrid-weekday {
+    padding: 2px 0;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    text-align: center;
+    color: var(--ink-2);
+    opacity: 0.7;
+  }
+
+  .dgrid-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 32px;
+    padding: 0;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 450;
+    line-height: 20px;
+    color: var(--ink);
+    background: none;
+    border: 0;
+  }
+
+  .dgrid-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    transition: background 120ms ease;
+  }
+
+  .dgrid-day {
+    cursor: pointer;
+  }
+
+  .dgrid-day.is-past {
+    opacity: 0.35;
+  }
+
+  .dgrid-day:hover .dgrid-number {
+    font-weight: 500;
+    background: var(--wash);
+  }
+
+  .dgrid-day.is-today .dgrid-number {
+    box-shadow: inset 0 0 0 1px #c4c4c4;
+  }
+
+  .dgrid-day.is-selected .dgrid-number {
+    font-weight: 600;
+    color: #fff;
+    background: var(--ink);
+  }
+
+  /* What was already said: one quiet line each, no rules between them, the whole line a button. */
+  .params {
+    gap: 0;
+    margin-bottom: 6px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .prow,
+  .prow:first-child {
+    border: 0;
+    background: none;
+  }
+
+  .prow.is-open {
+    background: none;
+  }
+
+  /* Small, light grey steps, the way a chat agent lists what it has done: the choice's icon, a
+     few words, a check. */
+  .prow-main {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    max-width: 100%;
+    min-height: 24px;
+    padding: 2px 8px;
+    font: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 140ms ease;
+  }
+
+  .prow-main:hover,
+  .prow.is-open .prow-main {
+    background: var(--wash);
+  }
+
+  .prow-main > .glyph {
+    width: auto;
+    height: auto;
+    background: none;
+  }
+
+  .prow-check {
+    flex: none;
+    color: #b5b5b5;
+  }
+
+  .prow-title {
+    flex: none;
+    width: 104px;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--ink-3);
+  }
+
+  .prow-value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    line-height: 18px;
+    color: #8f8f8f;
+  }
+
+  .prow-main:hover .prow-value,
+  .prow.is-open .prow-value {
+    color: var(--ink-2);
+  }
+
+  /* Free typing after the picks, in the box itself. */
+  .composer-free {
+    min-width: 2ch;
+    max-width: 100%;
+    padding: 0;
+    margin-left: 4px;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    outline: none;
+  }
+
+  .composer-free.is-alone {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .composer-free::placeholder {
+    color: var(--text-3);
+  }
+
+  .prow-drawer-inner > * {
+    width: 60%;
+    padding: 6px 0 14px 8px;
+  }
+
+  /* A sent request: the same quiet lines, no card. */
+  .turn-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .turn-summary li,
+  .turn-summary li:nth-child(odd) {
+    padding: 5px 0;
+    border: 0;
+  }
+
+  .turn-summary li > .glyph {
+    width: auto;
+    height: auto;
+    background: none;
+  }
+
+  .turn-summary-text {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .turn-summary-title {
+    width: 104px;
+    flex: none;
+    color: var(--ink-3);
+  }
+
+  .turn-summary-value {
+    font-weight: 500;
+  }
+
+  @media (max-width: 640px) {
+    .composer-panel-wrap,
+    .prow-drawer-inner > * {
+      width: 100%;
+    }
+  }
+}
+
+.app {
+  /* The time wheel: the chosen row on top, only the later numbers
+     below it; AM/PM's other half always just below. */
+  .twheel-wheels {
+    height: 120px;
+    mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  }
+
+  .twheel-band,
+  .twheel-input,
+  .twheel-typing {
+    top: 0;
+  }
+
+  .twheel-col {
+    height: 120px;
+    scroll-padding-top: 0;
+    padding: 0 0 90px;
+  }
+
+  .twheel-wheels .twheel-half {
+    mask-image: none;
+  }
+
+  .twheel-half {
+    overflow: hidden;
+    padding: 0;
+  }
+
+  /* The send button: half the glow it had. */
+  .composer-send.is-ready:not(:disabled) {
+    box-shadow: 0 3px 9px color-mix(in srgb, var(--brand) 19%, transparent);
+  }
+
+  /* What was sent, as small grey steps that fall in one after another (a waterfall), then the
+     answer. */
+  .tsteps {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin: 2px 0 8px;
+  }
+
+  .tstep {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 22px;
+    padding: 1px 8px;
+    font-size: 13px;
+    line-height: 18px;
+    color: #8f8f8f;
+    animation: gu-turn-fade 260ms ease-out both;
+  }
+
+  .tstep .prow-check {
+    color: #b5b5b5;
+  }
+
+  .turn-assistant .confirm.is-after {
+    animation: gu-turn-fade 260ms ease-out both;
+  }
+}
+
+.app {
+  /* The picker's name sits under its options, next to the box: left-aligned, no icon, a shade
+     darker than the rows' details. */
+  .pick-root {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pick-root > .pick-head {
+    order: 2;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 8px 0 0;
+    padding-left: 10px;
+  }
+
+  .pick-root > .pick-head > .glyph {
+    display: none;
+  }
+
+  /* Only the current parameter, in sentence case, then a thin line and a quiet "skip" (SDK #446). */
+  .pick-root > .pick-head .pick-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    color: #5c5c5c;
+  }
+
+  .pick-root > .pick-head .pick-skip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 8px;
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #9a9a9a;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .pick-root > .pick-head .pick-skip::before {
+    content: "";
+    align-self: center;
+    width: 1px;
+    height: 0.9em;
+    margin-inline: -4px 8px;
+    background: currentColor;
+    opacity: 0.45;
+  }
+
+  .pick-root > .pick-head .pick-skip:hover {
+    color: var(--ink);
+  }
+
+  /* Docked at the bottom, the box is a rounded rectangle with room under it. */
+  .chat--docked .chat-dock {
+    padding-bottom: 22px;
+  }
+
+  .chat--docked .composer {
+    border-radius: 18px;
+  }
+
+  .chat--docked .composer-row {
+    min-height: 60px;
+    align-items: flex-end;
+  }
+}
+
+.app {
+  /* The start: the box holds the middle of the page while picking (options
+     grow upward from it) and drops to the bottom only once a message is sent; the greeting is
+     a small line at the top of the page. */
+  .chat--empty {
+    position: relative;
+    container-type: size;
+    justify-content: flex-end;
+    padding-bottom: 0;
+  }
+
+  .chat--empty .chat-dock {
+    flex: 1;
+    min-height: 0;
+    /* The box rests mid-page, or lower on a window too short to fit the tallest picker (the
+       two-month calendar, the map) above it there: it holds one place from question to question
+       instead of dropping when a tall picker comes up. safe: on a window too short even for
+       that, the picker pushes the box down instead of growing up over the top bar. */
+    justify-content: safe flex-end;
+    padding-bottom: max(16px, min(50cqh - 52px, 100cqh - 560px));
+  }
+
+  .chat--empty > .chat-greeting {
+    position: absolute;
+    top: 18px;
+    left: 0;
+    right: 0;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    font-size: 20px;
+    line-height: 26px;
+  }
+
+  .chat--empty > .chat-greeting .gu-greet-sun {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* The morph (morph.ts): the old picker's snapshot sits pinned to the bottom, on
+   top of the new one, and morphs into it. Nothing here animates by itself; morph.ts runs it. */
+.app {
+  .swap--morph > .swap-ghost {
+    top: auto;
+    bottom: 0;
+    animation: none;
+  }
+  .swap--morph > .swap-item {
+    animation: none;
+  }
+  /* The pickers' own entrance animations would replay on both the snapshot and the new picker
+     and hide the morph, so they are off here. */
+  .swap--morph
+    :is(
+      .apanel,
+      .pick-head,
+      .picker-render,
+      .gpicker-render,
+      .glyph,
+      .gen-in,
+      .olist-row,
+      .olist-submit,
+      .openui-chip-item,
+      .openui-option-cards__item,
+      .seg-item,
+      .travel-cal,
+      .travel-map-wrap,
+      .stepper,
+      .rating-item,
+      .swatch
+    ) {
+    animation: none;
+  }
+  /* The picker grows and shrinks upward from the box, so rows that match stay where they are. */
+  .composer-panel-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .composer-panel-wrap > div {
+    flex: none;
+  }
+  /* The picked row stays lit while the next step is worked out; the panel does not dim. */
+  .apanel.is-waiting .gpicker-render {
+    opacity: 1;
+  }
+  /* While the next step is worked out: the moment an option is picked the
+     picker starts to fade out over 1.5s, slowly and then faster. A next picker that comes back
+     mid-fade crossfades in over what is left (morph.ts); if nothing comes it finishes fading. */
+  .apanel.is-fading {
+    animation: gu-pick-fade 1500ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  /* Nothing left to pick: the picker finishes its fade, then the send button lights with one
+     soft ring. */
+  .composer-send.is-complete:not(:disabled) {
+    animation: gu-send-ring 700ms ease-out 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .apanel.is-fading {
+      animation: none;
+      opacity: 0.4;
+    }
+    .composer-send.is-complete:not(:disabled) {
+      animation: none;
+    }
+    .gu-sweep {
+      animation: none;
+    }
+  }
+}
+
+@keyframes gu-pick-fade {
+  from {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+@keyframes gu-send-ring {
+  from {
+    box-shadow: 0 0 0 0 rgba(29, 29, 27, 0.28);
+  }
+  to {
+    box-shadow: 0 0 0 9px rgba(29, 29, 27, 0);
+  }
+}
+
+/* The greeting leaves as soon as you start: first tap or keystroke. An
+   animation, since the entrance animation would otherwise hold its opacity. */
+.chat-greeting.gu-greet.is-gone {
+  animation: gu-greet-out 500ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  pointer-events: none;
+}
+@keyframes gu-greet-out {
+  from {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+/* In a multiple-choice list the checkbox shows what is ticked; the rows get no grey box. */
+.olist[data-multiple] .olist-row.is-on {
+  background: none;
+}
+
+@keyframes gu-pill-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes gu-pill-swap {
+  from {
+    opacity: 0.5;
+  }
+}
+
+@keyframes gu-turn-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the standard, on the demo's own parts ---------- */
+.app {
+  /* The SDK's chips take this look: a light grey tile, the
+     pick's icon in its own ink, the words a touch heavier. */
+  .composer-input strong[data-seg] {
+    padding: 2px 6px 2px 4px;
+    font-weight: 500 !important;
+    font-variation-settings: "wght" 500 !important;
+    background: rgba(189, 189, 189, 0.22);
+    border-radius: 6px;
+  }
+
+  .composer-input strong[data-seg="completed"]:hover {
+    background: rgba(189, 189, 189, 0.38);
+  }
+
+  /* A chip moves to the next line whole instead of breaking ("4-" / "star"), and never leaves its
+     icon behind at the end of the line above. One wider than the box (editable.ts marks it) wraps
+     like text. */
+  .composer-input strong[data-seg] {
+    white-space: nowrap;
+  }
+
+  .composer-input strong[data-seg].is-long {
+    white-space: inherit;
+  }
+
+  /* A chip changed in place settles from half strength rather than blinking out of the sentence. */
+  .composer-input strong.magicx-aia-shimmer-sweep.is-replaced {
+    animation-name: gu-pill-swap;
+  }
+
+  .composer-input .magicx-aia-segment-icon {
+    width: 16px;
+    margin-right: 4px;
+    justify-content: center;
+    vertical-align: 0;
+  }
+
+  .composer-input .magicx-aia-segment-icon svg {
+    width: 13px;
+    height: 13px;
+    stroke-width: 1.9;
+  }
+
+  /* A tap lands whole: the chip, its icon and its joining word fade in together as one piece
+    , never letter by letter. */
+  .composer-input strong.magicx-aia-shimmer-sweep,
+  .composer-input .chip-join.is-new {
+    animation: gu-pill-fade 320ms ease-out both;
+  }
+
+  .composer-input
+    strong.magicx-aia-shimmer-sweep
+    .magicx-aia-segment-icon:not(.is-settled) {
+    animation: none;
+  }
+
+  /* The words that join a chip into the sentence ("for", "at"): plain text, not editable. */
+  .chip-join {
+    user-select: none;
+  }
+
+  /* Typing narrows the list like the SDK's dropdown. */
+  .olist-row.is-filtered-out {
+    display: none;
+  }
+
+  /* A picker still being designed stands in its place under the parameter's name, with quiet rows
+     where the design will land. */
+  .gpicker.is-designing {
+    display: block;
+  }
+
+  .apanel {
+    padding-top: 0;
+  }
+
+  /* Only the message count under the docked box. */
+  .composer-note {
+    justify-content: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .composer-input strong.magicx-aia-shimmer-sweep,
+    .composer-input .chip-join.is-new {
+      animation: none;
+    }
+  }
+}
+
+/* ---------- Chips, Stars, Slider: the same quiet look as the list — no borders,
+   a soft wash on hover, a firmer one when chosen. ---------- */
+.app {
+  .chips {
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+  }
+
+  .chips-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chips-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 6px 14px;
+    font: inherit;
+    font-size: 14.5px;
+    color: var(--ink);
+    background: var(--wash);
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 140ms ease;
+    animation: row-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .chips-item:has(.glyph, svg) {
+    padding-left: 11px;
+  }
+
+  .chips-item:hover {
+    background: #efefef;
+  }
+
+  .chips-item.is-on {
+    font-weight: 600;
+    background: #e6e6e6;
+  }
+
+  .chips-item:disabled {
+    cursor: default;
+  }
+
+  .chips-item.is-filtered-out {
+    display: none;
+  }
+
+  .stars {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 6px 0;
+  }
+
+  .stars-line {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .stars-row {
+    display: inline-flex;
+    gap: 6px;
+    color: #c9c9c9;
+    cursor: pointer;
+    border-radius: 8px;
+    outline-offset: 4px;
+    animation: row-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .stars-row[aria-disabled="true"] {
+    cursor: default;
+  }
+
+  .stars-star {
+    position: relative;
+    display: block;
+    width: 30px;
+    height: 30px;
+  }
+
+  .stars-star > svg {
+    display: block;
+  }
+
+  .stars-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    overflow: hidden;
+    color: #f2b01e;
+    transition: width 120ms ease;
+  }
+
+  .stars-fill > svg {
+    display: block;
+    fill: currentColor;
+  }
+
+  .stars-any {
+    min-height: 32px;
+    padding: 4px 12px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--ink-2);
+    background: none;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .stars-any:hover,
+  .stars-any.is-on {
+    color: var(--ink);
+    background: var(--wash);
+  }
+
+  .stars-label {
+    min-height: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .slider {
+    display: flex;
+    flex-direction: column;
+    width: min(360px, 100%);
+    padding: 2px 6px 0;
+  }
+
+  .slider-answer {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slider-track {
+    width: 100%;
+    height: 28px;
+    margin: 8px 0 0;
+    background: none;
+    cursor: pointer;
+    appearance: none;
+  }
+
+  .slider-track::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+      to right,
+      var(--ink) var(--at),
+      #e3e3e3 var(--at)
+    );
+  }
+
+  .slider-track::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: #e3e3e3;
+  }
+
+  .slider-track::-moz-range-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+
+  .slider-track::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+    margin-top: -9px;
+    background: #fff;
+    border: 0;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.08),
+      0 2px 6px rgba(0, 0, 0, 0.18);
+    appearance: none;
+  }
+
+  .slider-track::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    background: #fff;
+    border: 0;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.08),
+      0 2px 6px rgba(0, 0, 0, 0.18);
+  }
+
+  .slider-track:disabled {
+    cursor: default;
+  }
+
+  .stepper {
+    display: flex;
+    flex-direction: column;
+    width: min(280px, 100%);
+    padding: 2px 6px 0;
+    outline: none;
+  }
+
+  .stepper-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .stepper-answer {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: var(--ink);
+  }
+
+  .stepper-number {
+    font-size: 28px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stepper-unit {
+    font-size: 15px;
+    color: var(--muted, #6b6b6b);
+  }
+
+  .stepper-button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: var(--ink);
+    background: #f1f1f1;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 160ms ease;
+  }
+
+  .stepper-button:active {
+    transform: scale(0.94);
+  }
+
+  .stepper-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .swap--morph :is(.chips-item, .stars-row) {
+    animation: none;
+  }
+}
+
+/* ---------- Travel agent pickers (2026-11-24) ---------- */
+
+/* A picker being designed: its parameter's name over quiet rows, where the design will land. */
+.pick-loading-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pick-loading-rows span {
+  display: block;
+  height: var(--olist-row, 44px);
+  border-radius: 12px;
+  background: linear-gradient(100deg, #f3f3f4 20%, #e9e9eb 40%, #f3f3f4 60%);
+  background-size: 250% 100%;
+  animation:
+    loading-in 500ms var(--ease-out) both,
+    loading-sheen 1.8s ease-in-out infinite;
+}
+
+.pick-loading-rows span:nth-child(2) {
+  width: 86%;
+}
+
+.pick-loading-rows span:nth-child(3) {
+  width: 72%;
+}
+
+.pick-loading-rows span:nth-child(4) {
+  width: 58%;
+}
+
+/* PlaceCards: a row of photo cards over one map. */
+.pcards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.pcards-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.pcard {
+  flex: 0 0 132px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.pcard:disabled {
+  cursor: default;
+}
+
+.pcard-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--fill);
+  color: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px var(--hairline);
+  transition:
+    box-shadow 160ms ease,
+    transform 220ms var(--ease-out);
+}
+
+.pcard-photo.is-loading {
+  background: linear-gradient(100deg, #f3f3f4 20%, #e9e9eb 40%, #f3f3f4 60%);
+  background-size: 250% 100%;
+  animation: loading-sheen 1.8s ease-in-out infinite;
+}
+
+.pcard-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 420ms var(--ease-out);
+}
+
+.pcard:hover .pcard-photo img,
+.pcard.is-on .pcard-photo img {
+  transform: scale(1.06);
+}
+
+.pcard.is-on .pcard-photo,
+.pcard:focus-visible .pcard-photo {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.pcard:focus-visible {
+  outline: none;
+}
+
+.pcard-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 2px 2px 0;
+}
+
+.pcard-detail {
+  font-size: 12px;
+  line-height: 1.3;
+  padding: 0 2px;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.pcards-map .travel-map {
+  height: 220px;
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+.pcards-note {
+  margin: 0;
+  font-size: 11px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+/* PeoplePicker: you, the people you usually travel with, and a count of kids. */
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+.people-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 12px;
+}
+
+.people-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+
+.people-person.is-you {
+  cursor: default;
+}
+
+.people-person.is-on {
+  color: var(--text);
+}
+
+.people-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--fill-strong);
+  box-shadow: 0 0 0 2px transparent;
+  transition:
+    box-shadow 160ms ease,
+    transform 260ms var(--spring),
+    opacity 160ms ease;
+  opacity: 0.6;
+}
+
+.people-person.is-on .people-face {
+  opacity: 1;
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--text);
+}
+
+.people-person:not(.is-you):active .people-face {
+  transform: scale(0.94);
+}
+
+.people-face img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.people-initial {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.people-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.people-person.is-on .people-badge {
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.people-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.people-kids {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.people-kids-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.people-kids-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.people-kids-value {
+  min-width: 16px;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.pick-loading-rows {
+  max-width: 320px;
+}

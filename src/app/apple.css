@@ -1,0 +1,737 @@
+/* Apple-style polish for the generated components, on top of the theme tokens (src/lib/theme.ts). */
+
+:root,
+.demo-root {
+  --travel-glass: color-mix(in srgb, var(--openui-foreground) var(--glass, 72%), transparent);
+  --travel-glass-border: color-mix(
+    in srgb,
+    var(--openui-text-neutral-primary) 9%,
+    transparent
+  );
+  --travel-accent: var(--openui-interactive-accent-default);
+  --travel-accent-glow: color-mix(
+    in srgb,
+    var(--openui-interactive-accent-default) 38%,
+    transparent
+  );
+  --travel-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --travel-pin-a: #4f9dff;
+  --travel-pin-b: #5b4dff;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Glass surfaces */
+.openui-card-card,
+.openui-option-card {
+  background: var(--travel-glass) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid var(--travel-glass-border) !important;
+}
+
+/* Chips → capsule toggles */
+.openui-chip-item {
+  border-radius: 999px !important;
+  padding-inline: 14px !important;
+  min-height: 34px;
+  background: var(--travel-glass) !important;
+  border: 1px solid var(--travel-glass-border) !important;
+  transition:
+    transform 220ms var(--travel-ease),
+    background 220ms var(--travel-ease),
+    box-shadow 220ms var(--travel-ease);
+}
+
+.openui-chip-item:hover {
+  transform: translateY(-1px);
+}
+
+.openui-chip-item:active {
+  transform: scale(0.97);
+}
+
+.openui-chip-item--selected {
+  background: var(--travel-accent) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 6px 18px -6px var(--travel-accent-glow);
+}
+
+.openui-chip-item--selected * {
+  color: #fff !important;
+}
+
+/* Option cards → tactile tiles */
+.openui-option-card {
+  border-radius: 20px !important;
+  transition:
+    transform 260ms var(--travel-ease),
+    box-shadow 260ms var(--travel-ease),
+    border-color 260ms var(--travel-ease);
+}
+
+.openui-option-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--openui-shadow-l);
+}
+
+.openui-option-card--selected {
+  border-color: var(--travel-accent) !important;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--travel-accent) 22%, transparent),
+    0 12px 30px -10px var(--travel-accent-glow) !important;
+}
+
+/* Buttons → capsules; primary gets a lit gradient */
+.openui-button-base {
+  border-radius: 999px !important;
+  transition:
+    transform 200ms var(--travel-ease),
+    box-shadow 200ms var(--travel-ease),
+    filter 200ms var(--travel-ease);
+}
+
+.openui-button-base:active {
+  transform: scale(0.97);
+}
+
+.openui-button-base-primary {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--travel-accent) 82%, #fff),
+    var(--travel-accent)
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 8px 20px -8px var(--travel-accent-glow);
+  padding-inline: 20px !important;
+}
+
+.openui-button-base-primary:hover {
+  filter: brightness(1.06);
+}
+
+/* Slider → iOS track and knob */
+.openui-slider-track {
+  height: 6px !important;
+  border-radius: 999px !important;
+}
+
+.openui-slider-range {
+  background: linear-gradient(
+    90deg,
+    var(--travel-pin-a),
+    var(--travel-accent)
+  ) !important;
+}
+
+.openui-slider-thumb-handle {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  border: 0 !important;
+  box-shadow:
+    0 0.5px 4px rgba(0, 0, 0, 0.12),
+    0 6px 13px rgba(0, 0, 0, 0.12),
+    0 0 0 0.5px rgba(0, 0, 0, 0.04) !important;
+}
+
+.openui-slider-thumb-handle-inner,
+.openui-slider-dots-dot {
+  opacity: 0;
+}
+
+/* Date range field + popover */
+.openui-date-picker-renderer-floating-input-container,
+.openui-select-trigger,
+.openui-input {
+  border-radius: 14px !important;
+  background: var(--travel-glass) !important;
+  border: 1px solid var(--travel-glass-border) !important;
+}
+
+.openui-date-picker-renderer-floating-content {
+  border-radius: 22px !important;
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: var(--openui-shadow-xl) !important;
+}
+
+.openui-date-picker-range-start .openui-date-picker-range-day-button,
+.openui-date-picker-range-end .openui-date-picker-range-day-button,
+.openui-date-picker-single-day-selected {
+  border-radius: 999px !important;
+}
+
+/* Tabs → segmented control */
+.openui-tabs-list {
+  background: color-mix(
+    in srgb,
+    var(--openui-text-neutral-primary) 6%,
+    transparent
+  );
+  border-radius: 12px;
+  padding: 3px;
+}
+
+/* ---------- MapPicker (src/components/travel) ---------- */
+
+.travel-map-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.travel-map {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  border-radius: 24px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--travel-glass-border);
+  box-shadow: var(--openui-shadow-xl);
+}
+
+/* MapLibre adds .maplibregl-map { position: relative } to this node. */
+.travel-map-canvas.maplibregl-map,
+.travel-map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Inner edge highlight + soft vignette, Apple Maps card style */
+.travel-map-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 -60px 80px -60px rgba(0, 0, 0, 0.25);
+}
+
+.travel-map--loading {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(
+    120deg,
+    var(--openui-sunk),
+    var(--openui-foreground),
+    var(--openui-sunk)
+  );
+  background-size: 200% 100%;
+  animation: travel-shimmer 1.6s linear infinite;
+  color: var(--openui-text-neutral-tertiary);
+  font-size: 13px;
+}
+
+@keyframes travel-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.travel-map-selection {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--openui-text-neutral-secondary);
+  background: var(--travel-glass);
+  border: 1px solid var(--travel-glass-border);
+}
+
+.travel-map-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--travel-pin-a), var(--travel-pin-b));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--travel-pin-a) 25%, transparent);
+}
+
+/* Pins */
+.travel-pin {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 32px;
+  height: 42px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  transition: transform 320ms var(--travel-ease);
+}
+
+.travel-pin-svg {
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 4px 6px rgba(20, 20, 60, 0.35));
+  transition: filter 320ms var(--travel-ease);
+}
+
+.travel-pin-shadow {
+  position: absolute;
+  bottom: -3px;
+  width: 14px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+  filter: blur(2px);
+  z-index: 1;
+}
+
+.travel-pin:hover {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.travel-pin--selected {
+  transform: scale(1.22);
+  z-index: 10;
+  --travel-pin-a: #ff6b8b;
+  --travel-pin-b: #ff2d55;
+}
+
+.travel-pin--selected .travel-pin-svg {
+  filter: drop-shadow(0 6px 12px rgba(255, 45, 85, 0.45));
+}
+
+.travel-pin-pulse {
+  position: absolute;
+  bottom: -9px;
+  width: 30px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--travel-pin-b);
+  opacity: 0;
+  z-index: 0;
+}
+
+.travel-pin--selected .travel-pin-pulse {
+  animation: travel-pulse 1.8s var(--travel-ease) infinite;
+}
+
+@keyframes travel-pulse {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* Glass label above the pin */
+.travel-pin-label {
+  text-transform: capitalize;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  white-space: nowrap;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font:
+    600 12px/1.3 -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Text",
+    "Inter",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--openui-text-neutral-primary);
+  background: color-mix(in srgb, var(--openui-foreground) 78%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+  border: 1px solid var(--travel-glass-border);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 200ms var(--travel-ease),
+    transform 200ms var(--travel-ease);
+}
+
+.travel-pin-label--always,
+.travel-pin:hover .travel-pin-label,
+.travel-pin--selected .travel-pin-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.travel-pin--selected .travel-pin-label {
+  transform: translateX(-50%) translateY(0) scale(calc(1 / 1.22));
+  transform-origin: 50% 100%;
+}
+
+/* MapLibre controls → floating glass buttons */
+.travel-map .maplibregl-ctrl-group {
+  border-radius: 12px !important;
+  overflow: hidden;
+  background: color-mix(
+    in srgb,
+    var(--openui-foreground) 80%,
+    transparent
+  ) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+  border: 1px solid var(--travel-glass-border);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14) !important;
+}
+
+.travel-map .maplibregl-ctrl-attrib {
+  border-radius: 999px;
+  font-size: 10px;
+  color: var(--openui-text-neutral-tertiary);
+  background: color-mix(
+    in srgb,
+    var(--openui-foreground) 70%,
+    transparent
+  ) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.travel-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+
+.travel-map .maplibregl-ctrl-group button + button {
+  border-top-color: var(--travel-glass-border);
+}
+
+.travel-map .maplibregl-ctrl-icon {
+  filter: var(--travel-ctrl-filter, none);
+}
+
+[data-openui-theme="dark"] .travel-map,
+.travel-map--dark {
+  --travel-ctrl-filter: invert(1) brightness(1.4);
+}
+
+.travel-map:not(.travel-map--pickable) .maplibregl-canvas {
+  cursor: grab;
+}
+
+.travel-map--pickable .maplibregl-canvas {
+  cursor: crosshair;
+}
+
+/* ---------- Inline calendar (src/components/travel/inline-calendar.tsx) ---------- */
+
+.travel-cal {
+  width: 100%;
+  max-width: 320px;
+  padding: 18px 18px 14px;
+  border-radius: 24px;
+  background: var(--travel-glass);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid var(--travel-glass-border);
+  box-shadow: var(--openui-shadow-l);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  user-select: none;
+}
+
+.travel-cal--disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.travel-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.travel-cal-step {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--travel-accent);
+  background: color-mix(in srgb, var(--openui-text-neutral-primary) 6%, transparent);
+  cursor: pointer;
+  transition: background 180ms var(--travel-ease), transform 180ms var(--travel-ease);
+}
+
+.travel-cal-step:hover {
+  background: color-mix(in srgb, var(--travel-accent) 16%, transparent);
+}
+
+.travel-cal-step:active {
+  transform: scale(0.92);
+}
+
+.travel-cal-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--openui-text-neutral-primary);
+}
+
+.travel-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 4px;
+}
+
+.travel-cal-weekday {
+  padding-bottom: 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--openui-text-neutral-tertiary);
+}
+
+.travel-cal-day {
+  position: relative;
+  height: 38px;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--openui-text-neutral-primary);
+}
+
+.travel-cal-day > span {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+  border-radius: 999px;
+  transition:
+    background 160ms var(--travel-ease),
+    color 160ms var(--travel-ease),
+    transform 160ms var(--travel-ease);
+}
+
+.travel-cal-day:hover > span {
+  background: color-mix(in srgb, var(--openui-text-neutral-primary) 8%, transparent);
+}
+
+.travel-cal-day:active > span {
+  transform: scale(0.9);
+}
+
+.travel-cal-day--today > span {
+  color: var(--travel-accent);
+  font-weight: 700;
+}
+
+.travel-cal-day--past {
+  cursor: default;
+  color: var(--openui-text-neutral-tertiary);
+  opacity: 0.45;
+}
+
+.travel-cal-day--past:hover > span {
+  background: none;
+}
+
+/* Range band behind the days */
+.travel-cal-day--in::before,
+.travel-cal-day--has-end::before,
+.travel-cal-day--end::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  background: color-mix(in srgb, var(--travel-accent) 16%, transparent);
+}
+
+.travel-cal-day--in::before {
+  left: 0;
+  right: 0;
+}
+
+.travel-cal-day--has-end::before {
+  left: 50%;
+  right: 0;
+}
+
+.travel-cal-day--end::before {
+  left: 0;
+  right: 50%;
+}
+
+.travel-cal-day.travel-cal-day--start > span,
+.travel-cal-day.travel-cal-day--end > span {
+  color: #fff;
+  font-weight: 600;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--travel-accent) 80%, #fff), var(--travel-accent));
+  box-shadow: 0 6px 16px -6px var(--travel-accent-glow);
+}
+
+/* The hovered end of a range being picked. Solid, not see-through: the band reaches the middle
+   of this day, so a translucent circle read as two half circles. */
+.travel-cal-day.travel-cal-day--preview > span {
+  color: var(--travel-accent);
+  background: color-mix(in srgb, var(--travel-accent) 26%, #fff);
+  box-shadow: none;
+}
+
+/* ---------- SegmentedControl (src/components/picker/segmented.tsx) ---------- */
+
+.seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--seg-count), 1fr);
+  padding: 3px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--openui-text-neutral-primary) 8%, transparent);
+  isolation: isolate;
+}
+
+.seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  z-index: -1;
+  width: calc((100% - 6px) / var(--seg-count));
+  border-radius: 10px;
+  background: var(--openui-foreground);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.12),
+    0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transform: translateX(calc(var(--seg-index) * 100%));
+  transition: transform 420ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+[data-mode="dark"] .seg-thumb {
+  background: color-mix(in srgb, #fff 16%, var(--openui-foreground));
+}
+
+.seg-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 560;
+  letter-spacing: -0.012em;
+  color: var(--openui-text-neutral-secondary);
+  background: none;
+  cursor: pointer;
+  transition:
+    color 260ms var(--travel-ease),
+    transform 200ms var(--travel-ease);
+}
+
+.seg-item:hover:not(.is-active) {
+  color: var(--openui-text-neutral-primary);
+}
+
+.seg-item:active {
+  transform: scale(0.96);
+}
+
+.seg-item.is-active {
+  color: var(--openui-text-neutral-primary);
+  font-weight: 620;
+}
+
+.seg-icon {
+  display: inline-grid;
+  place-items: center;
+  opacity: 0.85;
+}
+
+.seg-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- option cards: compact rows ---------- */
+
+/* An icon sits beside the title, not stacked above it (which made tall, two-line cards). */
+.openui-option-card__content:has(> .openui-option-card__top--icon) {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.openui-option-card__content:has(> .openui-option-card__top--icon) .openui-option-card__top--icon {
+  margin: 0 !important;
+}
+
+/* Multi-selects: no icons (they read as noise next to a checkbox); a checkmark circle instead. */
+.openui-option-card[role="checkbox"] .openui-option-card__top--icon,
+.openui-chips[aria-multiselectable="true"] .openui-chip-item__icon {
+  display: none !important;
+}
+
+.openui-option-card[role="checkbox"] .openui-option-card__content {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.openui-option-card[role="checkbox"] .openui-option-card__content::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--openui-text-neutral-primary) 28%, transparent);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 12px;
+  transition:
+    background-color 200ms var(--travel-ease),
+    border-color 200ms var(--travel-ease);
+}
+
+.openui-option-card[role="checkbox"][aria-checked="true"] .openui-option-card__content::before {
+  border-color: transparent;
+  background-color: var(--travel-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E");
+}
+
+/* Phones: the two-month calendar stacks, so tighten it to fit seven columns in ~300px. */
+@media (max-width: 440px) {
+  .travel-cal {
+    padding: 12px 8px 10px;
+  }
+
+  .travel-cal-day {
+    height: 36px;
+    font-size: 14px;
+  }
+
+  .travel-cal-day > span {
+    width: min(34px, 100%);
+    height: 34px;
+  }
+}
