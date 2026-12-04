@@ -55,9 +55,14 @@ once your product has something to ask.
 
 ### Model key
 
-Create a free one at https://aistudio.google.com/apikey.
+Any model works. The default is Gemini, because the picker is drawn while you type and has to be
+fast: `gemini-3.1-flash-lite` designs the pickers and `gemini-3.8-flash` writes the answers.
+Create a free key at https://aistudio.google.com/apikey.
 
-To use OpenAI, Groq or a local server instead, see the optional lines in `.env.example`.
+To use another model, point the starter at any provider that offers an OpenAI-style API, which
+most do (OpenAI, Groq, OpenRouter, a local server such as Ollama), with the optional lines in
+`.env.example`. It does not have to be an OpenAI model. A slower model still works; pickers just take
+longer to appear.
 
 ### Intent-1 key
 
